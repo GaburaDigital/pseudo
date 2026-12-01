@@ -1,0 +1,26 @@
+--!idioma es
+local x, y = 3, 4
+local o = "letra o"
+si x > 0 y& y > 0 entonces
+    escribir("cuadrante 1", x, y)
+fin
+si x > 10 o| y > 3 entonces
+    escribir("o|", o)
+fin
+si x > 0 && no (y < 0) entonces
+    escribir("&&")
+fin
+local funcion distancia(a: numero, b: numero): numero
+    retornar matematica.raiz(a ^ 2 + b ^ 2)
+fin
+escribir("distancia", distancia(x, y))
+repetir 2 veces
+    escribir("hola")
+fin
+para i = 1, 5 hacer
+    si i == 3 entonces
+        interrumpir
+    fin
+    escribir(i)
+fin
+escribir(texto.mayusculas("acción"), tipo_de(x))

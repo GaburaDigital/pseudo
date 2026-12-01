@@ -1,0 +1,31 @@
+--!idioma pt
+escreva("principal")
+quando inicio faca
+    escreva("A1")
+    espere(1)
+    escreva("A2")
+    envie("ping")
+    espere(1)
+    escreva("A3")
+fim
+quando inicio faca
+    escreva("B1")
+    espere(0.5)
+    escreva("B2")
+    espere ate pronto
+    escreva("B3")
+fim
+quando mensagem("ping") faca
+    escreva("recebi ping")
+    pronto = verdadeiro
+fim
+quando mensagem("tarefa") faca
+    espere(0.25)
+    escreva("tarefa feita")
+fim
+quando inicio faca
+    espere(3)
+    envie_e_espere("tarefa")
+    escreva("depois da tarefa")
+fim
+pronto = falso

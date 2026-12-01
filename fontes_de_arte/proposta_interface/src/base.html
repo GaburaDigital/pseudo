@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PSEUDO games — proposta de interface (rodada __RODADA__)</title>
+<link rel="icon" href="__FAVICON__">
+<style>
+__FONTES__
+:root{--pet:#0c1a24;--pet2:#11242f;--pet3:#173244;--lima:#8fd651;--aqua:#4fd6d0;--violeta:#7b4fd6;--lavanda:#c9b6ff;--coral:#ff7a6b;--luar:#f6f3fa}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:var(--pet);color:var(--luar);font:16px/1.5 Nunito,system-ui,sans-serif}
+.topo{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;padding:10px 20px;background:rgba(12,26,36,.94);border-bottom:1px solid #1e3a4c;backdrop-filter:none}
+.topo img{width:44px;height:33px}
+.topo h1{font:800 20px/1.1 'Baloo 2',sans-serif;margin:0;white-space:nowrap}
+.topo nav{display:flex;gap:6px;overflow-x:auto;margin-left:auto;scrollbar-width:none}
+.topo nav a{color:var(--luar);text-decoration:none;font:700 14px 'Baloo 2';padding:6px 12px;border-radius:999px;background:rgba(246,243,250,.07);white-space:nowrap}
+.topo nav a:hover,.topo nav a:focus-visible{background:rgba(79,214,208,.2)}
+.contagem{font:700 14px 'Baloo 2';color:var(--aqua);white-space:nowrap}
+main{max-width:1320px;margin:0 auto;padding:12px 20px 80px}
+.intro{color:var(--lavanda);margin:18px 0 0;max-width:70ch}
+h2.secao{font:800 30px/1.2 'Baloo 2';margin:44px 0 6px}
+.item{background:var(--pet2);border:1px solid #1e3a4c;border-radius:22px;padding:20px;margin:18px 0}
+.item h3{font:800 22px/1.2 'Baloo 2';margin:0 0 10px}
+.nota{color:var(--lavanda);margin:0 0 12px;max-width:80ch}
+.opcoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px}
+.opcoes.larga{grid-template-columns:1fr}
+@media (min-width:1100px){.opcoes.larga{grid-template-columns:repeat(auto-fit,minmax(520px,1fr))}}
+.opcao{background:var(--pet3);border:2px solid transparent;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.opcao.escolhida{border-color:var(--lima)}
+.opcao header{display:flex;align-items:center;gap:10px}
+.letra{display:inline-grid;place-items:center;min-width:34px;height:34px;padding:0 8px;border-radius:999px;background:var(--aqua);color:var(--pet);font:800 16px 'Baloo 2'}
+.opcao h4{font:800 18px/1.2 'Baloo 2';margin:0}
+.opcao ul{margin:0;padding-left:20px;color:var(--luar)}
+.opcao ul li{margin:2px 0}
+.opcao>.bt{align-self:flex-start;justify-self:start;margin-top:auto}
+.quadro{position:relative;background:#081219;border-radius:14px;padding:10px}
+.quadro .desenho{display:block;width:100%;height:auto}
+.bt svg{flex:none}
+.quadro.solto{padding:6px}
+.mini{max-width:46%;}
+.opcoes.larga .opcao{display:grid;grid-template-columns:1fr;gap:10px}
+@media (min-width:760px){.opcoes.larga .opcao:has(.mini){grid-template-columns:1fr 200px;align-items:start}.opcoes.larga .opcao:has(.mini)>header,.opcoes.larga .opcao:has(.mini)>ul,.opcoes.larga .opcao:has(.mini)>.bt{grid-column:1/-1}.mini{max-width:none}}
+.legenda{margin:8px 2px 0;font:700 15px 'Baloo 2'}
+.bt{display:inline-flex;align-items:center;gap:8px;font:700 15px 'Baloo 2';border-radius:999px;padding:9px 18px;border:2.5px solid var(--lima);cursor:pointer;min-height:44px}
+.bt.acao{background:var(--lima);color:var(--pet)}
+.bt.sec{background:transparent;color:var(--lima)}
+.bt.ter{background:rgba(246,243,250,.09);border-color:transparent;color:var(--luar)}
+.bt:focus-visible{outline:3px solid var(--aqua);outline-offset:3px}
+.bt.cheia{position:absolute;top:16px;right:16px;padding:6px 12px;min-height:36px;font-size:13px;background:rgba(12,26,36,.82)}
+.acoes{margin-top:14px}
+.comentario{display:block;margin-top:14px}
+.comentario span{display:block;font:700 14px 'Baloo 2';color:var(--lavanda);margin-bottom:4px}
+textarea{width:100%;background:#0a1820;color:var(--luar);border:1.5px solid #2a4a5e;border-radius:12px;padding:10px 12px;font:15px/1.4 Nunito,sans-serif;resize:vertical}
+textarea:focus{outline:2px solid var(--aqua);border-color:transparent}
+.aprovados{margin:0;padding-left:20px;columns:2 320px}.aprovados li{margin:3px 0}
+.reacoes{display:flex;flex-wrap:wrap;gap:8px}
+.reacoes figure{margin:0;background:#0f2230;border-radius:14px;padding:6px 6px 8px;text-align:center}
+.reacoes svg{display:block;width:132px;height:132px}
+.reacoes figcaption{font:700 13px 'Baloo 2';color:var(--lavanda)}
+.grade-palcos{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.grade-icones{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+.ic{background:#0f2230;border-radius:14px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.ic-nome{font:700 13px 'Baloo 2'}
+.tag{font:700 11px Nunito;padding:1px 8px;border-radius:999px}
+.tag.kit{background:rgba(143,214,81,.15);color:var(--lima)}
+.tag.novo{background:rgba(79,214,208,.15);color:var(--aqua)}
+#relatorio{background:var(--pet2);border:2px solid var(--aqua);border-radius:22px;padding:20px;margin-top:40px}
+#relatorio h2{font:800 26px 'Baloo 2';margin:0 0 10px}
+#texto-relatorio{white-space:pre-wrap;background:#0a1820;border-radius:12px;padding:14px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;color:var(--luar);max-height:420px;overflow:auto}
+#tela-cheia{position:fixed;inset:0;z-index:1000;background:var(--pet);display:flex;flex-direction:column}
+#tela-cheia[hidden]{display:none}
+#tela-cheia .barra{padding:12px 16px}
+#tela-cheia .conteudo{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 16px 16px}
+#tela-cheia .conteudo svg{max-width:100%;max-height:100%;width:auto;height:100%}
+/* animações curtas das reações */
+.gira{animation:gira 1.8s linear infinite;transform-box:view-box;transform-origin:100px 32px}
+.pers .gira{transform-origin:100px 22px}
+@keyframes gira{to{transform:rotate(360deg)}}
+.pulsa{animation:pulsa 1.4s ease-in-out infinite}
+@keyframes pulsa{50%{opacity:.45}}
+.pula{animation:pula .9s ease-in-out infinite}
+@keyframes pula{50%{transform:translateY(-8px)}}
+.treme{animation:treme .5s ease-in-out infinite}
+@keyframes treme{25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}
+@media (prefers-reduced-motion:reduce){.gira,.pulsa,.pula,.treme{animation:none}}
+@media (max-width:700px){.bt.cheia span{display:none}.bt.cheia{padding:6px 9px}.topo h1{display:none}h2.secao{font-size:24px}.item{padding:14px}}
+</style>
+</head>
+<body>
+<header class="topo">
+  <img src="__FAVICON__" alt="Gabura">
+  <h1>PSEUDO games · proposta de interface</h1>
+  <nav id="nav" aria-label="Seções"></nav>
+  <span class="contagem" id="contagem" title="itens respondidos"></span>
+</header>
+<main>
+  <p class="intro">Rodada __RODADA__. __INTRO__</p>
+  <div id="itens"></div>
+  <section id="relatorio">
+    <h2>Relatório</h2>
+    <pre id="texto-relatorio"></pre>
+    <p><button class="bt acao" id="bt-copiar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg><span>Copiar relatório</span></button></p>
+  </section>
+</main>
+<div id="tela-cheia" hidden role="dialog" aria-modal="true" aria-label="Tela cheia">
+  <div class="barra"><button class="bt sec" data-fechar><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg><span>Voltar</span></button></div>
+  <div class="conteudo"></div>
+</div>
+<script>
+__DADOS__
+__JS__
+</script>
+</body>
+</html>

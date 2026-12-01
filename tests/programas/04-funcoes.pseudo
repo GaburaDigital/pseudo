@@ -1,0 +1,50 @@
+--!idioma pt
+local funcao fatorial(n: numero): numero
+    se n <= 1 entao
+        retorne 1
+    fim
+    retorne n * fatorial(n - 1)
+fim
+escreva(fatorial(5), fatorial(10))
+local funcao divmod(a, b)
+    retorne a // b, a % b
+fim
+local q, r = divmod(17, 5)
+escreva(q, r)
+escreva(divmod(9, 4))
+local funcao contador()
+    local c = 0
+    retorne funcao()
+        c += 1
+        retorne c
+    fim
+fim
+local c1 = contador()
+c1()
+escreva(c1(), c1())
+local funcao soma(...)
+    local t = {...}
+    local s = 0
+    para _, v em t faca
+        s += v
+    fim
+    retorne s, #t
+fim
+escreva(soma(1, 2, 3, 4))
+local Robo = {}
+Robo.energia = 10
+funcao Robo:andar(passos)
+    self.energia -= passos
+    retorne self.energia
+fim
+escreva(Robo:andar(3), Robo.energia)
+funcao Robo.nome()
+    retorne "MetalgabuTRON"
+fim
+escreva(Robo.nome())
+global_x = 42
+escreva(global_x)
+local ok, msg = tente(funcao() erro("deu ruim") fim)
+escreva(ok)
+local ok2, v2 = tente(funcao() retorne 7 fim)
+escreva(ok2, v2)

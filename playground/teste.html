@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob: data:; font-src data:; manifest-src 'self';">
+<title>Editor PSEUDO</title>
+<!--PSEUDO_ICONE-->
+<style>
+  :root {
+    --bg: #f6f7fb; --panel: #ffffff; --ink: #1b1d29; --muted: #5d6275; --line: #dfe2ec;
+    --accent: #4c5fd5; --accent-ink: #ffffff; --run: #2b8a3e; --stop: #c92a2a; --code-bg: #fbfbfe;
+    --err-bg: #fff4f0; --err-line: #f1b7a6; --ok: #2b8a3e; --tip-bg: #eef7ee; --tip-line: #b6dcb6;
+    --radius: 12px; --mono: ui-monospace, "SF Mono", "Cascadia Code", "Roboto Mono", Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12141c; --panel: #1b1e29; --ink: #e8eaf2; --muted: #9aa0b5; --line: #2c3040;
+      --accent: #8a98ff; --accent-ink: #10121a; --run: #51cf66; --stop: #ff6b6b; --code-bg: #161925;
+      --err-bg: #2a1d1b; --err-line: #6b3b30; --ok: #51cf66; --tip-bg: #18261b; --tip-line: #2f5236;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); background: var(--panel); border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; letter-spacing: .02em; margin-right: auto; }
+  .brand small { font-weight: 500; color: var(--muted); letter-spacing: 0; }
+  .toolbar, .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .toolbar { order: 1; } .actions { order: 2; }
+  select, button, input { font: inherit; }
+  select { min-height: 44px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
+  .btn { min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; touch-action: manipulation; }
+  .btn svg { width: 20px; height: 20px; flex: none; }
+  .btn.run { background: var(--run); border-color: var(--run); color: #fff; font-weight: 700; }
+  .btn.stop { color: var(--stop); }
+  .btn.small { min-height: 36px; padding: 0 10px; font-size: 14px; }
+  .btn[disabled] { opacity: .5; cursor: default; }
+  .btn:focus-visible, select:focus-visible, input:focus-visible, .stage:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  main { flex: 1; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 10px; padding: 10px; min-height: 0; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .panel > h2 { font-size: 14px; margin: 0; padding: 0 8px 0 12px; min-height: 46px; color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px; flex: none; }
+  .spacer { margin-left: auto; }
+  .right { display: grid; grid-template-rows: minmax(0, 1.5fr) minmax(0, 1fr); gap: 10px; min-height: 0; }
+  .right.leitura { grid-template-rows: minmax(0, 3fr) minmax(0, 1fr); }
+
+  .editor { position: relative; flex: 1; min-height: 0; overflow: hidden; --pz-bg: var(--code-bg); --pz-mono: var(--mono); }
+  .editor .cm-editor { height: 100%; }
+  .editor .cm-editor.cm-focused { outline: none; }
+  .legend { display: flex; flex-wrap: wrap; gap: 2px 12px; padding: 6px 12px; border-top: 1px solid var(--line); font: 12px/1.5 var(--mono); background: var(--code-bg); }
+  .modo { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-left: 4px; }
+  .modo button { min-height: 34px; padding: 0 12px; border: 0; background: none; color: var(--muted); font: 600 13px system-ui, sans-serif; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; touch-action: manipulation; }
+  .modo button svg { width: 16px; height: 16px; }
+  .modo button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  .blocos { position: relative; flex: 1; min-height: 0; }
+  .blocos[hidden] { display: none; }
+  .blocos .area { position: absolute; inset: 0; }
+  .bctl { position: absolute; right: 14px; bottom: 14px; display: flex; flex-direction: column; gap: 10px; z-index: 4; }
+  .bgrupo { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.12); }
+  .bgrupo button { width: 42px; height: 42px; border: 0; background: none; color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; }
+  .bgrupo button + button { border-top: 1px solid var(--line); }
+  .bgrupo button:hover { background: var(--code-bg); }
+  .bgrupo button:active { background: var(--line); }
+  .bgrupo button svg { width: 20px; height: 20px; }
+  #pCodigo.em-blocos .legend { display: none; }
+  .blocklyToolboxDiv { font-family: system-ui, sans-serif; }
+  .hint { display: none; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 12px; border-top: 1px solid var(--err-line); background: var(--err-bg); font-size: 14px; }
+  .hint.show { display: flex; }
+
+  /* abas do painel da direita */
+  .tabbar { display: flex; gap: 2px; padding: 0 6px; border-bottom: 1px solid var(--line); overflow-x: auto; flex: none; }
+  .tabbar button { min-height: 46px; padding: 0 12px; border: 0; background: none; color: var(--muted); font: 600 14px system-ui, sans-serif; display: inline-flex; align-items: center; gap: 6px; border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap; }
+  .tabbar button svg { width: 18px; height: 18px; }
+  .tabbar button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+  .tabpage { display: none; flex: 1; min-height: 0; flex-direction: column; }
+  .tabpage.on { display: flex; }
+
+  /* tela */
+  .stagewrap { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px; gap: 6px; background: var(--code-bg); }
+  .stage { position: relative; width: 100%; max-width: 100%; max-height: 100%; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: #fff; touch-action: none; }
+  @supports (height: 1cqh) { .stagewrap { container-type: size; } .stage { width: min(100cqw - 20px, (100cqh - 40px) * 4 / 3); } }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .stagenote { font-size: 13px; color: var(--muted); text-align: center; }
+  .pad { display: none; width: 100%; max-width: 420px; grid-template-columns: repeat(3, 56px) 1fr 88px; grid-template-rows: 48px 48px; gap: 6px; align-items: center; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .pad button { min-height: 48px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); display: flex; align-items: center; justify-content: center; touch-action: none; }
+  .pad button.on { background: var(--accent); color: var(--accent-ink); }
+  .pad button svg { width: 24px; height: 24px; }
+  .pad .acao { grid-column: 5; grid-row: 1 / span 2; height: 100%; font-weight: 700; }
+  @media (pointer: coarse) { .pad { display: grid; } .stagenote { display: none; } }
+  @supports (height: 1cqh) { @media (pointer: coarse) { .stage { width: min(100cqw - 20px, (100cqh - 150px) * 4 / 3); } } }
+
+  /* saída */
+  .out { flex: 1; overflow: auto; padding: 10px 12px; font: 14px/1.55 var(--mono); white-space: pre-wrap; word-break: break-word; }
+  .out .sys { color: var(--muted); font-style: italic; }
+  .err { margin: 8px 0; padding: 10px 12px; border-radius: 10px; background: var(--err-bg); border: 1px solid var(--err-line); font-family: system-ui, sans-serif; white-space: normal; }
+  .err .joke { font-weight: 700; margin-bottom: 6px; }
+  .err dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 10px; }
+  .err dt { color: var(--muted); font-size: 13px; } .err dd { margin: 0; }
+  .err .code { margin-top: 8px; font: 12px/1.4 var(--mono); color: var(--muted); }
+  code { font-family: var(--mono); background: rgba(127,127,127,.15); padding: 0 4px; border-radius: 4px; font-size: .92em; }
+  .askrow { display: flex; gap: 8px; margin: 6px 0; }
+  .askrow input, .files input[type=text] { flex: 1; min-height: 44px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
+  pre.luau { margin: 0; flex: 1; overflow: auto; padding: 10px 12px; font: 13px/1.55 var(--mono); background: var(--code-bg); }
+
+  /* arquivos */
+  .files { flex: 1; overflow: auto; padding: 10px 12px; }
+  .files .row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .files .row .name { font-family: var(--mono); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .files .row .size { color: var(--muted); font-size: 13px; }
+  .files .empty { color: var(--muted); }
+
+  /* ajuda */
+  .help { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .help-bar { display: flex; gap: 8px; padding: 8px; border-bottom: 1px solid var(--line); }
+  .help-bar input { flex: 1; min-width: 0; min-height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
+  .help-home { min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+  .help-body { flex: 1; overflow: auto; padding: 4px 16px 24px; line-height: 1.6; }
+  .help-body:focus { outline: none; }
+  .help-body h2 { margin: 8px 0 8px; font-size: 22px; }
+  .help-intro { color: var(--muted); }
+  .help-tree { list-style: none; margin: 0; padding-left: 0; }
+  .help-tree .help-tree { padding-left: 16px; border-left: 2px solid var(--line); margin-left: 6px; }
+  .help-group { display: block; font-weight: 700; margin-top: 10px; padding: 4px 0; }
+  .help-link { border: 0; background: none; color: var(--accent); font: inherit; padding: 6px 4px; min-height: 36px; cursor: pointer; text-align: left; }
+  .help-link:hover { text-decoration: underline; }
+  .help-path { color: var(--muted); font-size: 13px; }
+  .help-crumbs { font-size: 13px; color: var(--muted); }
+  .help-crumbs .help-link { font-size: 13px; min-height: 0; padding: 0; }
+  .help-example { margin: 12px 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--code-bg); }
+  .help-example figcaption { font-size: 13px; font-weight: 700; padding: 6px 12px 0; color: var(--muted); }
+  .help-example pre { margin: 0; padding: 10px 12px; font: 14px/1.55 var(--mono); overflow-x: auto; }
+  .help-seg { display: inline-flex; margin: 8px 12px 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .help-seg button { min-height: 30px; padding: 0 12px; border: 0; background: var(--panel); color: var(--muted); font: 600 12px system-ui, sans-serif; cursor: pointer; }
+  .help-seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  .help-blocks { overflow-x: auto; padding: 6px 0; }
+  .help-blocks .blocklyMainBackground { fill: transparent !important; stroke: none !important; }
+  .help-blocks .injectionDiv, .help-blocks .blocklySvg { background: transparent !important; }
+  .help-actions { display: flex; gap: 8px; padding: 0 10px 10px; }
+  .help-table { overflow-x: auto; margin: 10px 0; }
+  .help-table table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .help-table th, .help-table td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  .help-table th { color: var(--muted); font-weight: 600; }
+  .help-ref td:first-child { white-space: nowrap; }
+  .help-tip, .help-warn { padding: 8px 12px; border-radius: 10px; border: 1px solid var(--tip-line); background: var(--tip-bg); }
+  .help-warn { border-color: var(--err-line); background: var(--err-bg); }
+  .help-nav { display: flex; justify-content: space-between; gap: 8px; margin-top: 20px; flex-wrap: wrap; }
+  .toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 100001; max-width: 90vw; }
+  .toast.show { opacity: 1; }
+
+  /* janelas (exemplos e configurações) */
+  .sheet { position: fixed; inset: 0; z-index: 100000; background: rgba(10, 12, 20, .55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .sheet[hidden] { display: none; }
+  .sheet-box { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 16px; width: min(620px, 100%); max-height: min(86vh, 760px); display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+  .sheet-head { display: flex; align-items: center; gap: 8px; padding: 12px 12px 12px 18px; border-bottom: 1px solid var(--line); }
+  .sheet-head h2 { margin: 0; font-size: 18px; margin-right: auto; }
+  .sheet-body { overflow: auto; padding: 8px 18px 18px; }
+  .sheet-body h3 { font-size: 13px; color: var(--muted); font-weight: 700; margin: 14px 0 6px; }
+  .ex-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+  .ex-item { text-align: left; border: 1px solid var(--line); background: var(--code-bg); color: var(--ink); border-radius: 12px; padding: 10px 12px; min-height: 64px; cursor: pointer; font: inherit; display: flex; flex-direction: column; gap: 2px; }
+  .ex-item:hover, .ex-item:focus-visible { border-color: var(--accent); }
+  .ex-item b { font-size: 15px; }
+  .ex-item span { font-size: 13px; color: var(--muted); }
+  .ex-item i { font-style: normal; font-size: 11px; font-weight: 700; color: var(--accent); }
+  .opt { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 8px 0; cursor: pointer; }
+  .opt input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); flex: none; }
+  .opt b { display: block; }
+  .opt span { color: var(--muted); font-size: 14px; }
+  .opt:has(input:checked) { border-color: var(--accent); }
+  @media (max-width: 860px) {
+    .sheet { align-items: flex-end; padding: 0; }
+    .sheet-box { width: 100%; border-radius: 16px 16px 0 0; max-height: 88vh; padding-bottom: env(safe-area-inset-bottom); }
+    .ex-list { grid-template-columns: 1fr; }
+  }
+
+  .mtabs { display: none; }
+  @media (max-width: 860px) {
+    main { grid-template-columns: 1fr; padding: 6px; padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
+    .right { display: contents; }
+    main > .panel, .right > .panel { display: none; }
+    main[data-m="codigo"] #pCodigo, main[data-m="saida"] #pSaida { display: flex; }
+    main[data-m="painel"] #pPainel { display: flex; }
+    .tabbar { display: none; }
+    .mtabs { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; background: var(--panel); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index: 5; }
+    .mtabs button { min-height: 60px; border: 0; background: none; color: var(--muted); font: 600 12px system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+    .mtabs button svg { width: 22px; height: 22px; }
+    .mtabs button[aria-selected="true"] { color: var(--accent); }
+    .brand small, .hide-sm, .legend { display: none; }
+    .actions { order: 0; }
+    .toolbar { order: 1; width: 100%; display: grid; grid-template-columns: 1fr 1.2fr 1.2fr auto; gap: 6px; }
+    .toolbar select, .toolbar .btn { min-width: 0; width: 100%; font-size: 14px; padding: 0 8px; justify-content: center; }
+    .editor { --pz-font-size: 16px; }
+    #btnAjuda .lbl { display: none; }
+  }
+/*PSEUDO_CSS_MARCA*/
+</style>
+</head>
+<body>
+<header>
+  <!--PSEUDO_MARCA:editor-->
+  <div class="actions">
+    <button class="btn" id="btnAjuda" title="Ajuda (F1)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.4v.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17" r="1.2" fill="currentColor"/></svg><span class="lbl">Ajuda</span>
+    </button>
+    <button class="btn run" id="rodar" title="Rodar (Ctrl+Enter)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z" fill="currentColor"/></svg>Rodar
+    </button>
+    <button class="btn stop" id="parar" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>Parar
+    </button>
+  </div>
+  <div class="toolbar">
+    <button class="btn" id="btnNovo" title="Começar um programa novo">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v7M8.5 13.5h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Novo</span>
+    </button>
+    <button class="btn" id="btnExemplos" title="Abrir um exemplo pronto">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Exemplos</span>
+    </button>
+    <select id="idioma" aria-label="Idioma do código">
+      <option value="pt">Português</option>
+      <option value="en">English</option>
+      <option value="es">Español</option>
+    </select>
+    <button class="btn" id="btnConfig" title="Configurações" aria-label="Configurações">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="main" data-m="codigo">
+  <section class="panel" id="pCodigo" aria-label="Código">
+    <h2>
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span id="tCodigo" class="hide-sm">Código</span>
+      <div class="modo" role="group" aria-label="Modo de edição">
+        <button id="mCodigo" aria-pressed="true" title="Escrever o programa em texto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Texto</button>
+        <button id="mBlocos" aria-pressed="false" title="Montar o programa com blocos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h6l1.5 1.5h3L15 5h6v6H15l-1.5 1.5h-3L9 11H3z" fill="currentColor"/><path d="M3 14h8v6H3z" fill="currentColor" opacity=".7"/></svg>Blocos</button>
+      </div>
+      <span class="spacer"></span><span id="status" style="font-weight:500;padding-right:6px"></span>
+    </h2>
+    <div class="editor" id="editor"></div>
+    <div class="blocos" id="blocos" hidden>
+      <div class="area" id="blocosArea"></div>
+      <div class="bctl" aria-label="Controles dos blocos">
+        <div class="bgrupo">
+          <button id="bDesfaz" title="Desfazer (Ctrl+Z)" aria-label="Desfazer"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+          <button id="bRefaz" title="Refazer (Ctrl+Y)" aria-label="Refazer"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
+        </div>
+        <div class="bgrupo">
+          <button id="bMais" title="Aumentar" aria-label="Aumentar zoom"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/></svg></button>
+          <button id="bMenos" title="Diminuir" aria-label="Diminuir zoom"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M8 11h6"/></svg></button>
+          <button id="bCentro" title="Centralizar" aria-label="Centralizar"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/><circle cx="12" cy="12" r="2"/></svg></button>
+        </div>
+      </div>
+    </div>
+    <div class="legend pz-code" aria-label="Legenda das cores">
+      <span class="pz-keyword">palavra-chave</span><span class="pz-definition">variável</span><span class="pz-function">função</span>
+      <span class="pz-builtin">função pronta</span><span class="pz-number">número</span><span class="pz-string">"texto"</span>
+      <span class="pz-literal">verdadeiro</span><span class="pz-type">tipo</span><span class="pz-event">evento</span><span class="pz-comment">-- comentário</span>
+    </div>
+    <div class="hint" id="hint" role="status"></div>
+  </section>
+
+  <div class="right">
+    <section class="panel" id="pPainel" aria-label="Tela, ajuda, arquivos e Luau">
+      <div class="tabbar" role="tablist" aria-label="Painéis">
+        <button role="tab" data-p="tela" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 16l4-5 3 3 2-2 3 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Tela</button>
+        <button role="tab" data-p="ajuda" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z M4 19V5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 7h7M8 11h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Ajuda</button>
+        <button role="tab" data-p="arquivos" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Arquivos</button>
+        <button role="tab" data-p="luau" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Luau</button>
+      </div>
+      <div class="tabpage on" data-page="tela">
+        <div class="stagewrap">
+          <div class="stage" id="stage" tabindex="0" aria-label="Tela de desenho. Clique para usar o teclado nos jogos.">
+            <canvas id="cDraw"></canvas><canvas id="cTop"></canvas>
+          </div>
+          <div class="stagenote">Clique na tela para o teclado funcionar nos jogos.</div>
+          <div class="pad" id="pad" aria-label="Controles do jogo">
+            <span></span>
+            <button data-k="up" aria-label="Cima"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6l7 10H5z" fill="currentColor"/></svg></button>
+            <span></span><span></span>
+            <button class="acao" data-k="space" aria-label="Espaço">Espaço</button>
+            <button data-k="left" aria-label="Esquerda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12l10-7v14z" fill="currentColor"/></svg></button>
+            <button data-k="down" aria-label="Baixo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18L5 8h14z" fill="currentColor"/></svg></button>
+            <button data-k="right" aria-label="Direita"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 12L8 19V5z" fill="currentColor"/></svg></button>
+          </div>
+        </div>
+      </div>
+      <div class="tabpage" data-page="ajuda"><div id="ajuda" class="help"></div></div>
+      <div class="tabpage" data-page="arquivos">
+        <div class="files" id="arquivos">
+          <p style="margin-top:0;color:var(--muted);font-size:14px">Arquivos que o programa cria com <code>arquivo.escreva</code> ficam aqui, guardados neste navegador.</p>
+          <p style="display:flex;gap:8px;flex-wrap:wrap">
+            <label class="btn small" for="importar" style="cursor:pointer">Importar do aparelho</label>
+            <input type="file" id="importar" multiple accept=".txt,.csv,.json,.md,.pseudo,.luau,text/*" style="position:absolute;width:1px;height:1px;opacity:0">
+          </p>
+          <div id="listaArquivos"></div>
+        </div>
+      </div>
+      <div class="tabpage" data-page="luau">
+        <h2 style="font-size:14px;margin:0;padding:6px 8px 6px 12px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center;color:var(--muted)">
+          Luau gerado <span class="spacer"></span>
+          <select id="alvo" aria-label="Tipo de Luau" style="min-height:36px;font-size:14px"><option value="portable">Portátil</option><option value="roblox">Roblox</option></select>
+          <button class="btn small" id="copiar">Copiar</button>
+        </h2>
+        <pre class="luau" id="luau"></pre>
+      </div>
+    </section>
+
+    <section class="panel" id="pSaida" aria-label="Saída">
+      <h2>
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 10l3 2-3 2M12 15h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        Saída <span class="spacer"></span><button class="btn small" id="limpar">Limpar</button>
+      </h2>
+      <div class="out" id="saida" aria-live="polite"></div>
+    </section>
+  </div>
+</main>
+
+<nav class="mtabs" role="tablist" aria-label="Painéis">
+  <button role="tab" data-m="codigo" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Código</button>
+  <button role="tab" data-m="painel" data-p="tela" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 16l4-5 3 3 2-2 3 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Tela</button>
+  <button role="tab" data-m="saida" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 10l3 2-3 2M12 15h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Saída</button>
+  <button role="tab" data-m="painel" data-p="ajuda" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.4v.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17" r="1.2" fill="currentColor"/></svg>Ajuda</button>
+  <button role="tab" data-m="painel" data-p="mais" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg>Mais</button>
+</nav>
+<div class="sheet" id="dlgExemplos" role="dialog" aria-modal="true" aria-labelledby="tExemplos" hidden>
+  <div class="sheet-box">
+    <div class="sheet-head"><h2 id="tExemplos">Exemplos</h2><button class="btn small" data-fechar>Fechar</button></div>
+    <div class="sheet-body">
+      <p style="margin:6px 0 0;color:var(--muted);font-size:14px">O exemplo substitui o código do editor. Para voltar ao seu código, use Desfazer (Ctrl+Z).</p>
+      <div id="listaExemplos"></div>
+    </div>
+  </div>
+</div>
+<div class="sheet" id="dlgConfig" role="dialog" aria-modal="true" aria-labelledby="tConfig" hidden>
+  <div class="sheet-box">
+    <div class="sheet-head"><h2 id="tConfig">Configurações</h2><button class="btn small" data-fechar>Fechar</button></div>
+    <div class="sheet-body">
+      <h3>Limites de segurança</h3>
+      <p style="margin:0;font-size:14px;color:var(--muted)">Protegem o aparelho de travar quando um programa entra num laço sem fim ou cria coisas demais. Quando um limite é passado, o programa para com uma explicação.</p>
+      <label class="opt"><input type="radio" name="limite" value="aula"><div><b>Aula</b><span>Para turmas iniciantes: pausa laços que dão mais de 100 mil voltas sem <code>espere</code>, recursão acima de 100 chamadas e listas acima de 10 mil itens. O erro aparece rápido.</span></div></label>
+      <label class="opt"><input type="radio" name="limite" value="padrao"><div><b>Padrão</b><span>O normal: 1 milhão de voltas sem <code>espere</code>, 200 chamadas seguidas e 100 mil itens por lista.</span></div></label>
+      <label class="opt"><input type="radio" name="limite" value="livre"><div><b>Livre</b><span>Para programas pesados: laços sem pausa automática (só o botão Parar), 1.000 chamadas e 1 milhão de itens. No celular pode esquentar e gastar bateria.</span></div></label>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<!--PSEUDO_JS--><!--PSEUDO_BLOCOS_JS-->
+<script>
+(() => {
+  "use strict";
+  const P = window.Pseudo, E = window.PseudoEditor;
+  const $ = (id) => document.getElementById(id);
+  const saida = $("saida"), luau = $("luau"), hint = $("hint");
+
+  // ---------- bibliotecas (tela, tartaruga, som, arquivos) ----------
+  const libs = new E.IdeLibs({ canvas: $("cDraw"), overlay: $("cTop"), background: $("stage") });
+  libs.reset();
+  const EXT = libs.extensions;
+
+  const EXEMPLOS = {
+    "Abelha (pt)": `--!idioma pt
+-- A abelha coleta mel em 5 flores
+local mel: numero = 0
+
+local funcao coletar(flor: numero): numero
+    retorne flor * 2
+fim
+
+quando inicio faca
+    para flor = 1, 5 faca
+        mel += coletar(flor)
+        se mel > 10 entao
+            escreva(\`Colmeia cheia: {mel} potes!\`)
+        senao
+            escreva("Ainda pouco mel...")
+        fim
+        espere(0.5)
+    fim
+fim
+`,
+    "Música (pt)": `--!idioma pt
+-- Brilha, brilha, estrelinha
+som.instrumento("piano")
+local notas = {"do", "do", "sol", "sol", "la", "la", "sol", "fa", "fa", "mi", "mi", "re", "re", "do"}
+para i, n em notas faca
+    local duracao = se i % 7 == 0 entao 0.8 senao 0.4
+    som.nota(n, duracao)
+fim
+`,
+    "Eventos e mensagens (pt)": `--!idioma pt
+quando inicio faca
+    repita 3 vezes
+        escreva("tique")
+        espere(1)
+    fim
+    envie("fim do relogio")
+fim
+
+quando inicio faca
+    espere(0.5)
+    repita 3 vezes
+        escreva("   taque")
+        espere(1)
+    fim
+fim
+
+quando mensagem("fim do relogio") faca
+    escreva("O relógio terminou!")
+fim
+`,
+    "Lista e laço (en)": `--!language en
+local scores = {12, 7, 30, 18}
+table.sort(scores)
+for i, score in scores do
+    print(i, score)
+end
+print("best:", scores[#scores])
+`,
+    "Coordenadas (es)": `--!idioma es
+local x, y = 3, 4
+si x > 0 y& y > 0 entonces
+    escribir("cuadrante 1")
+fin
+escribir("distancia:", matematica.raiz(x ^ 2 + y ^ 2))
+`,
+    "Erro de propósito (pt)": `--!idioma pt
+local pontos = 10
+se pontos > 5 entao
+    escreva("Muito bem!")
+senão
+    escreva(pontso)
+fim
+`,
+  };
+
+  // ---------- editor ----------
+  // ---------- exemplos (botão Exemplos) ----------
+  for (const [k, v] of Object.entries(E.EXEMPLOS)) EXEMPLOS[k] = "--!idioma pt\n" + v;
+  const GRUPOS = [
+    ["Para começar", [
+      ["Abelha (pt)", "A abelha e o mel", "Funções, laço, condição e espera"],
+      ["Eventos e mensagens (pt)", "Tique-taque", "Roteiros ao mesmo tempo, como no Scratch"],
+      ["Música (pt)", "Brilha, brilha, estrelinha", "Notas musicais com som"],
+      ["Erro de propósito (pt)", "Erro de propósito", "Veja como o PSEUDO explica e corrige erros"],
+      ["Lista e laço (en)", "Lista e laço", "O mesmo PSEUDO, escrito em inglês", "inglês"],
+      ["Coordenadas (es)", "Coordenadas", "O mesmo PSEUDO, escrito em espanhol", "espanhol"],
+    ]],
+    ["Tartaruga (como o turtle do Python)", [
+      ["Tartaruga: espiral", "Espiral colorida", "Laço e cores"],
+      ["Tartaruga: polígonos", "Polígonos", "Função com parâmetros"],
+      ["Tartaruga: estrela preenchida", "Estrela preenchida", "Preenchimento e cores"],
+      ["Tartaruga: árvore fractal", "Árvore fractal", "Recursão"],
+      ["Tartaruga: flor e carimbos", "Flor e carimbos", "Círculos, carimbos e texto"],
+      ["Tartaruga: corrida (várias tartarugas)", "Corrida de tartarugas", "Várias tartarugas e sorteio"],
+    ]],
+    ["Jogos (modelo LÖVE)", [
+      ["Jogo: Cobrinha (Snake)", "Cobrinha (Snake)", "Listas e movimento em grade"],
+      ["Jogo: Invasores do Espaço", "Invasores do Espaço", "Sprites, tiros e colisão"],
+      ["Jogo: Pac-Man", "Pac-Man", "Labirinto em matriz e fantasmas que perseguem"],
+    ]],
+  ];
+  const lista = $("listaExemplos");
+  for (const [titulo, itens] of GRUPOS) {
+    lista.appendChild(Object.assign(document.createElement("h3"), { textContent: titulo }));
+    const grade = document.createElement("div"); grade.className = "ex-list";
+    for (const [chave, nome, desc, idioma] of itens) {
+      if (!EXEMPLOS[chave]) continue;
+      const b = document.createElement("button"); b.type = "button"; b.className = "ex-item";
+      b.append(Object.assign(document.createElement("b"), { textContent: nome }), Object.assign(document.createElement("span"), { textContent: desc }));
+      if (idioma) b.append(Object.assign(document.createElement("i"), { textContent: "em " + idioma }));
+      b.onclick = () => { abrirExemplo(EXEMPLOS[chave]); fechar($("dlgExemplos")); };
+      grade.appendChild(b);
+    }
+    lista.appendChild(grade);
+  }
+
+  // ---------- janelas ----------
+  let antesDoDialogo = null;
+  function abrir(d) {
+    antesDoDialogo = document.activeElement;
+    if (blocos) blocos.fecharPaleta();
+    d.hidden = false;
+    const f = d.querySelector(".ex-item, input:checked, button"); if (f) f.focus();
+  }
+  function fechar(d) { d.hidden = true; if (antesDoDialogo && antesDoDialogo.focus) antesDoDialogo.focus(); }
+  for (const d of document.querySelectorAll(".sheet")) {
+    d.addEventListener("click", (e) => { if (e.target === d || e.target.closest("[data-fechar]")) fechar(d); });
+    d.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); fechar(d); } });
+  }
+
+  // limites (guardados neste navegador)
+  let limite = "padrao";
+  try { limite = localStorage.getItem("pseudo-limite") || "padrao"; } catch (e) {}
+  for (const r of document.querySelectorAll('input[name="limite"]')) {
+    r.checked = r.value === limite;
+    r.onchange = () => { limite = r.value; try { localStorage.setItem("pseudo-limite", limite); } catch (e) {} toast("Limites: " + r.parentElement.querySelector("b").textContent); };
+  }
+
+  const SAVE = "pseudo-teste-codigo";
+  const INICIAL = `--!idioma pt
+-- Escreva seu programa aqui.
+-- Toque em Exemplos para ver programas prontos e em Ajuda para aprender.
+
+escreva("Olá, mundo!")
+`;
+  let saved = null;
+  try { saved = localStorage.getItem(SAVE); } catch (e) {}
+  let timer = 0;
+  const ed = E.create($("editor"), {
+    doc: saved || INICIAL, lang: "pt", extensions: EXT,
+    onChange: () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => { checar(); try { localStorage.setItem(SAVE, ed.getValue()); } catch (e) {} }, 350);
+    },
+  });
+  // ---------- texto ou blocos ----------
+  let modo = "texto", blocos = null;
+  const codigo = {
+    get value() { return modo === "blocos" && blocos ? blocos.getCode().code : ed.getValue(); },
+    set value(v) {
+      ed.setValue(v);
+      if (modo === "blocos" && blocos) {
+        const r = blocos.setCode(v);
+        if (!r.ok) { mudarModo("texto"); mostrarErro(r.diagnostics[0]); toast("Esse código tem um erro, então ficou no modo texto."); }
+      }
+    },
+  };
+  // os blocos (Blockly) só são carregados na primeira vez que alguém precisa deles
+  function carregarBlocos() {
+    if (window.PseudoBlocos) return window.PseudoBlocos;
+    const s = document.createElement("script");
+    s.textContent = $("srcBlocos").textContent;
+    document.head.appendChild(s);
+    return window.PseudoBlocos;
+  }
+  function criarBlocos() {
+    if (blocos) return blocos;
+    carregarBlocos();
+    blocos = window.PseudoBlocos.createBlocksEditor($("blocosArea"), {
+      lang: $("idioma").value, extensions: EXT, dark: escuro.matches,
+      onChange: () => { checar(); try { localStorage.setItem(SAVE, codigo.value); } catch (e) {} },
+    });
+    $("bDesfaz").onclick = () => blocos.undo();
+    $("bRefaz").onclick = () => blocos.redo();
+    $("bMais").onclick = () => blocos.zoom(1);
+    $("bMenos").onclick = () => blocos.zoom(-1);
+    $("bCentro").onclick = () => blocos.center();
+    return blocos;
+  }
+  const escuro = matchMedia("(prefers-color-scheme: dark)");
+  const escuroAtivo = () => escuro.matches;
+  escuro.addEventListener("change", () => blocos && blocos.setDark(escuro.matches));
+  function mudarModo(m, avisar) {
+    if (m === modo) return;
+    if (m === "blocos") {
+      const code = ed.getValue();
+      const d = P.check(code, { lang: $("idioma").value, extensions: EXT });
+      if (d.length) { mostrarErro(d[0]); toast("Corrija o erro antes de ir para os blocos."); return; }
+      $("blocos").hidden = false; $("editor").hidden = true;
+      criarBlocos().resize();
+      const r = blocos.setCode(code);
+      if (!r.ok) { $("blocos").hidden = true; $("editor").hidden = false; mostrarErro(r.diagnostics[0]); return; }
+      modo = "blocos";
+      if (avisar && r.livres) toast(`${r.livres} parte(s) viraram bloco de código livre (cinza).`);
+    } else {
+      const r = blocos ? blocos.getCode() : null;
+      modo = "texto";
+      $("blocos").hidden = true; $("editor").hidden = false;
+      if (r && r.code !== ed.getValue()) ed.setValue(r.code);
+      if (r && r.vazios) toast(`${r.vazios} encaixe(s) vazio(s) viraram "nulo".`);
+    }
+    $("pCodigo").classList.toggle("em-blocos", modo === "blocos");
+    $("mCodigo").setAttribute("aria-pressed", String(modo === "texto"));
+    $("mBlocos").setAttribute("aria-pressed", String(modo === "blocos"));
+    $("tCodigo").textContent = modo === "blocos" ? "Blocos" : "Código";
+    try { localStorage.setItem("pseudo-modo", modo); } catch (e) {}
+    checar();
+  }
+  $("mCodigo").onclick = () => mudarModo("texto", true);
+  $("mBlocos").onclick = () => mudarModo("blocos", true);
+  $("blocos").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); rodar(); } });
+  const lang = () => P.detectLang(codigo.value) || $("idioma").value;
+
+  $("editor").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); rodar(); }
+    if (e.key === "F1") { e.preventDefault(); ajudaContextual(); }
+  }, true);
+
+  // ---------- ajuda ----------
+  const help = E.createHelp($("ajuda"), {
+    getLang: lang, extensions: EXT,
+    onTry: (code) => {
+      codigo.value = code;
+      const l = P.detectLang(code); if (l) $("idioma").value = l;
+      toast("Exemplo aberto no editor. Ctrl+Z volta o seu código.");
+      rodar();
+    },
+    renderBlocks: (div, code, l) => carregarBlocos().renderReadOnly(div, code, { lang: l, extensions: EXT, dark: escuroAtivo() }),
+  });
+  function ajudaContextual() {
+    const st = ed.view.state, pos = st.selection.main.head;
+    const line = st.doc.lineAt(pos);
+    const off = pos - line.from;
+    const left = /[A-Za-z0-9_.&|]*$/.exec(line.text.slice(0, off))[0];
+    const right = /^[A-Za-z0-9_&|]*/.exec(line.text.slice(off))[0];
+    let word = (left + right).replace(/^\.+|\.+$/g, "");
+    // "faca", "entao", "fim"...: a ajuda certa depende da palavra que abre a linha (para/enquanto/se)
+    const first = /^\s*([A-Za-z_]+)/.exec(line.text);
+    if (first) {
+      const ids = { pt: ["faca", "entao", "fim"], en: ["do", "then", "end"], es: ["hacer", "entonces", "fin"] }[lang()];
+      if (ids.includes(word) || !word) word = first[1];
+    }
+    mostrarPainel("ajuda");
+    const tries = [word, word.includes(".") ? word.split(".").pop() : "", first ? first[1] : ""];
+    if (!tries.some((w) => w && help.openForWord(w, lang()))) help.showIndex();
+  }
+
+  // ---------- painéis ----------
+  const mobile = () => matchMedia("(max-width: 860px)").matches;
+  function mostrarPainel(p) {
+    const page = p === "mais" ? "luau" : p;
+    document.querySelectorAll(".tabbar button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.p === page)));
+    document.querySelectorAll(".tabpage").forEach((d) => {
+      const show = p === "mais" ? (d.dataset.page === "luau" || d.dataset.page === "arquivos") : d.dataset.page === page;
+      d.classList.toggle("on", show);
+    });
+    document.querySelector(".right").classList.toggle("leitura", page !== "tela");
+    if (mobile()) mostrarMobile("painel", p);
+    if (page === "tela") libs.resize();
+  }
+  function mostrarMobile(m, p) {
+    $("main").dataset.m = m;
+    if (m === "codigo" && blocos && modo === "blocos") requestAnimationFrame(() => blocos.resize());
+    document.querySelectorAll(".mtabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.m === m && (m !== "painel" || b.dataset.p === p))));
+  }
+  document.querySelectorAll(".tabbar button").forEach((b) => { b.onclick = () => mostrarPainel(b.dataset.p); });
+  document.querySelectorAll(".mtabs button").forEach((b) => {
+    b.onclick = () => { if (b.dataset.m === "painel") mostrarPainel(b.dataset.p); else mostrarMobile(b.dataset.m); };
+  });
+  $("btnAjuda").onclick = () => { mostrarPainel("ajuda"); };
+  addEventListener("keydown", (e) => { if (e.key === "F1" && !$("editor").contains(e.target)) { e.preventDefault(); mostrarPainel("ajuda"); } });
+
+  function toast(t) {
+    const el = $("toast"); el.textContent = t; el.classList.add("show");
+    clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+
+  // ---------- texto seguro ----------
+  function richText(el, text) {
+    String(text).split("`").forEach((p, i) => {
+      if (i % 2) el.appendChild(Object.assign(document.createElement("code"), { textContent: p }));
+      else el.appendChild(document.createTextNode(p));
+    });
+    return el;
+  }
+  function aplicarFix(fix) {
+    ed.view.dispatch({ changes: fix.edits.map((e) => ({ from: e.from, to: e.to, insert: e.text })) });
+    checar();
+  }
+  const ROT = {
+    pt: { what: "O que aconteceu", why: "Por que", fix: "Como corrigir", tip: "Dica", btn: "Corrigir para", ok: "Sem erros", line: "linha" },
+    en: { what: "What happened", why: "Why", fix: "How to fix", tip: "Tip", btn: "Fix to", ok: "No errors", line: "line" },
+    es: { what: "Qué pasó", why: "Por qué", fix: "Cómo corregir", tip: "Consejo", btn: "Corregir a", ok: "Sin errores", line: "línea" },
+  };
+
+  function mostrarErro(d) {
+    const R = ROT[lang()];
+    const box = document.createElement("div"); box.className = "err";
+    box.appendChild(richText(Object.assign(document.createElement("div"), { className: "joke" }), d.parts.joke));
+    const dl = document.createElement("dl");
+    for (const k of ["what", "why", "fix", "tip"]) {
+      dl.appendChild(Object.assign(document.createElement("dt"), { textContent: R[k] }));
+      dl.appendChild(richText(document.createElement("dd"), d.parts[k]));
+    }
+    box.appendChild(dl);
+    for (const f of d.fixes || []) {
+      const b = Object.assign(document.createElement("button"), { className: "btn small", textContent: `${R.btn} "${f.label.trim()}"` });
+      b.style.marginTop = "8px"; b.onclick = () => aplicarFix(f);
+      box.appendChild(b);
+    }
+    box.appendChild(Object.assign(document.createElement("div"), { className: "code", textContent: `${d.code} · ${R.line} ${d.range.start.line} · Luau: ${d.luau}` }));
+    saida.appendChild(box);
+    saida.scrollTop = Math.max(0, box.offsetTop - saida.offsetTop - 8);
+    if (mobile()) mostrarMobile("saida");
+  }
+
+  function checar() {
+    const d = P.check(codigo.value, { lang: $("idioma").value, extensions: EXT });
+    hint.textContent = "";
+    if (d.length) {
+      const e = d[0];
+      hint.className = "hint show";
+      hint.appendChild(richText(document.createElement("span"), `${ROT[lang()].line} ${e.range.start.line}: ${e.parts.joke}${(e.fixes || []).length ? "" : " " + e.parts.fix}`));
+      for (const f of e.fixes || []) {
+        const b = Object.assign(document.createElement("button"), { className: "btn small", textContent: f.label.trim() });
+        b.onclick = () => aplicarFix(f);
+        hint.appendChild(b);
+      }
+      $("status").textContent = "";
+    } else {
+      hint.className = "hint";
+      $("status").textContent = ROT[lang()].ok;
+      $("status").style.color = "var(--ok)";
+    }
+    const l = P.toLuau(codigo.value, { lang: $("idioma").value, target: $("alvo").value, extensions: EXT });
+    luau.textContent = l.ok ? l.value : "";
+  }
+
+  // ---------- execução ----------
+  let vm = null, raf = 0, last = 0, avisouTela = false;
+  function linha(text, cls) {
+    const div = document.createElement("div");
+    if (cls) div.className = cls;
+    div.textContent = text;
+    saida.appendChild(div);
+    while (saida.childNodes.length > 2000) saida.removeChild(saida.firstChild);
+    saida.scrollTop = saida.scrollHeight;
+  }
+  function perguntar(prompt) {
+    return new Promise((resolve) => {
+      linha(prompt);
+      const row = document.createElement("form"); row.className = "askrow";
+      const inp = Object.assign(document.createElement("input"), { type: "text", autocomplete: "off" });
+      inp.setAttribute("aria-label", prompt);
+      const ok = Object.assign(document.createElement("button"), { className: "btn run", type: "submit", textContent: "OK" });
+      row.append(inp, ok);
+      row.onsubmit = (e) => { e.preventDefault(); row.remove(); linha("> " + inp.value, "sys"); resolve(inp.value); };
+      saida.appendChild(row);
+      if (mobile()) mostrarMobile("saida");
+      inp.focus();
+    });
+  }
+  // Programa "vivo": tem roteiros rodando ou espera eventos (quadro, tecla, clique...).
+  const ativo = () => libs.isActive(vm);
+
+  function fimExecucao(msg) {
+    cancelAnimationFrame(raf);
+    libs.stop();
+    if (msg) linha(msg, "sys");
+    $("parar").disabled = true;
+  }
+
+  function rodar() {
+    parar(true);
+    saida.textContent = "";
+    libs.synth.unlock();
+    libs.reset();
+    avisouTela = false;
+    vm = P.create({
+      lang: $("idioma").value, limits: limite, extensions: EXT,
+      host: { print: (t) => linha(t), ask: perguntar, error: (d) => { mostrarErro(d); fimExecucao(); vm = null; } },
+    });
+    const diags = vm.load(codigo.value);
+    if (diags.length) { mostrarErro(diags[0]); vm = null; return; }
+    vm.start();
+    $("parar").disabled = false;
+    last = performance.now();
+    const loop = (t) => {
+      if (!vm) return;
+      const dt = Math.min(0.1, (t - last) / 1000);
+      last = t;
+      libs.tick(vm, dt); // animações + carregar/atualizar/desenhar + quadro
+      if (!avisouTela && (libs.used || libs.turtle.used)) { avisouTela = true; mostrarPainel("tela"); }
+      if (vm && ativo()) raf = requestAnimationFrame(loop);
+      else if (vm) { fimExecucao("(fim)"); }
+    };
+    raf = requestAnimationFrame(loop);
+    if (mobile()) mostrarMobile("saida");
+  }
+  function parar(silencioso) {
+    if (vm && ativo()) { vm.stop(); if (!silencioso) linha("(parado)", "sys"); }
+    vm = null;
+    fimExecucao();
+  }
+
+  // teclado e mouse para os jogos
+  const KEYMAP = { " ": "space", ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", Enter: "enter" };
+  const keyName = (e) => KEYMAP[e.key] || (e.key.length === 1 ? e.key.toLowerCase() : null);
+  addEventListener("keydown", (e) => {
+    if ($("editor").contains(e.target) || e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+    const k = keyName(e); if (!k) return;
+    if (vm && ativo()) e.preventDefault();
+    libs.keyDown(vm && ativo() ? vm : null, k);
+  });
+  addEventListener("keyup", (e) => { const k = keyName(e); if (k) libs.keyUp(vm && ativo() ? vm : null, k); });
+  addEventListener("blur", () => libs.keys.clear());
+  const stage = $("stage");
+  const pos = (e) => { const r = stage.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * E.SCREEN_W, y: (e.clientY - r.top) / r.height * E.SCREEN_H }; };
+  stage.addEventListener("pointermove", (e) => { const p = pos(e); libs.mouse.x = p.x; libs.mouse.y = p.y; });
+  stage.addEventListener("pointerdown", (e) => {
+    stage.focus(); const p = pos(e);
+    libs.synth.unlock();
+    libs.mouseDown(vm && ativo() ? vm : null, p.x, p.y);
+  });
+  addEventListener("pointerup", () => { libs.mouse.down = false; });
+  // controle na tela (celular): cada botão aperta e solta uma tecla
+  for (const b of document.querySelectorAll("#pad button")) {
+    const k = b.dataset.k;
+    const solta = () => { b.classList.remove("on"); libs.keyUp(vm && ativo() ? vm : null, k); };
+    b.addEventListener("pointerdown", (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add("on"); libs.synth.unlock(); libs.keyDown(vm && ativo() ? vm : null, k); });
+    b.addEventListener("pointerup", solta);
+    b.addEventListener("pointercancel", solta);
+    b.addEventListener("contextmenu", (e) => e.preventDefault());
+  }
+  addEventListener("resize", () => libs.resize());
+
+  // ---------- arquivos ----------
+  function desenharArquivos() {
+    const box = $("listaArquivos"); box.textContent = "";
+    const names = libs.files.list();
+    if (!names.length) { box.appendChild(Object.assign(document.createElement("p"), { className: "empty", textContent: "Nenhum arquivo ainda." })); return; }
+    for (const n of names) {
+      const row = document.createElement("div"); row.className = "row";
+      const size = libs.files.files.get(n).length;
+      row.append(Object.assign(document.createElement("span"), { className: "name", textContent: n }),
+        Object.assign(document.createElement("span"), { className: "size", textContent: size < 1024 ? size + " B" : (size / 1024).toFixed(1) + " KB" }));
+      const down = Object.assign(document.createElement("button"), { className: "btn small", textContent: "Baixar" });
+      down.onclick = () => {
+        const url = URL.createObjectURL(new Blob([libs.files.files.get(n)], { type: "text/plain;charset=utf-8" }));
+        const a = Object.assign(document.createElement("a"), { href: url, download: n }); a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      };
+      const del = Object.assign(document.createElement("button"), { className: "btn small stop", textContent: "Apagar" });
+      del.onclick = () => { if (confirmar(del)) libs.files.remove(n, "pt"); };
+      row.append(down, del);
+      box.appendChild(row);
+    }
+  }
+  // confirmação sem janela do navegador: o primeiro toque pede confirmação
+  function confirmar(b) {
+    if (b.dataset.sure) return true;
+    b.dataset.sure = "1"; const t = b.textContent; b.textContent = "Confirmar";
+    setTimeout(() => { delete b.dataset.sure; b.textContent = t; }, 2500);
+    return false;
+  }
+  libs.files.onChange = desenharArquivos;
+  desenharArquivos();
+  $("importar").onchange = async (e) => {
+    for (const f of e.target.files) {
+      if (f.size > 500000) { toast(`"${f.name}" é grande demais (máximo 500 KB).`); continue; }
+      const name = f.name.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 60);
+      try { libs.files.write(name, await f.text(), "pt"); toast(`Importado: ${name}`); } catch (err) { toast(err.message); }
+    }
+    e.target.value = "";
+  };
+
+  // ---------- controles ----------
+  $("rodar").onclick = rodar;
+  $("parar").onclick = () => parar(false);
+  $("limpar").onclick = () => { saida.textContent = ""; };
+  $("alvo").onchange = checar;
+  $("copiar").onclick = async () => {
+    try { await navigator.clipboard.writeText(luau.textContent); toast("Luau copiado."); } catch (e) { toast("Selecione o texto e copie."); }
+  };
+  function abrirExemplo(code) {
+    parar(true);
+    codigo.value = code;
+    const l = P.detectLang(code); if (l) $("idioma").value = l;
+    ed.setOptions({ lang: $("idioma").value });
+    checar();
+    mostrarMobile("codigo");
+    toast("Exemplo aberto. Para voltar ao seu código, use Desfazer (Ctrl+Z).");
+  }
+  $("btnExemplos").onclick = () => abrir($("dlgExemplos"));
+  $("btnConfig").onclick = () => abrir($("dlgConfig"));
+  $("btnNovo").onclick = () => {
+    parar(true);
+    const l = $("idioma").value;
+    codigo.value = ({ pt: "--!idioma pt", en: "--!language en", es: "--!idioma es" })[l] + "\n\n";
+    ed.view.dispatch({ selection: { anchor: ed.view.state.doc.length } });
+    ed.focus();
+    mostrarMobile("codigo");
+    saida.textContent = "";
+    toast("Programa novo. Para voltar ao anterior, use Desfazer (Ctrl+Z).");
+  };
+  $("idioma").onchange = () => {
+    const to = $("idioma").value;
+    const atual = codigo.value;
+    const r = P.translate(atual, to, { lang: P.detectLang(atual) || to, extensions: EXT });
+    ed.setOptions({ lang: to });
+    if (r.ok) codigo.value = r.value;
+    checar();
+  };
+
+  const l0 = P.detectLang(codigo.value); if (l0) $("idioma").value = l0;
+  checar();
+  // "Abrir no editor" da documentação: #codigo=<texto em base64 url-safe, UTF-8>
+  const mCod = /[#&]codigo=([A-Za-z0-9_-]+)/.exec(location.hash);
+  if (mCod) {
+    try {
+      const b64 = mCod[1].replace(/-/g, "+").replace(/_/g, "/");
+      const bytes = Uint8Array.from(atob(b64 + "===".slice((b64.length + 3) % 4)), (c) => c.charCodeAt(0));
+      abrirExemplo(new TextDecoder().decode(bytes));
+    } catch (e) { /* link quebrado: abre o editor normalmente */ }
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+  let modo0 = "texto";
+  try { modo0 = localStorage.getItem("pseudo-modo") || "texto"; } catch (e) {}
+  if (modo0 === "blocos") mudarModo("blocos");
+  addEventListener("resize", () => blocos && modo === "blocos" && blocos.resize());
+})();
+</script>
+</body>
+</html>

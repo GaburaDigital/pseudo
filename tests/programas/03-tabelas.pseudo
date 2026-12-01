@@ -1,0 +1,28 @@
+--!idioma pt
+local nums = {5, 3, 8, 1}
+-- "lista" é o módulo pronto; por isso a variável se chama nums
+nums[#nums + 1] = 9
+escreva(#nums, nums[1], nums[5])
+lista.insira(nums, 4)
+escreva(#nums, nums[6])
+lista.insira(nums, 1, 100)
+escreva(nums[1], nums[2], #nums)
+local tirado = lista.remova(nums, 1)
+escreva(tirado, #nums)
+lista.ordene(nums)
+escreva(lista.junte(nums, ","))
+lista.ordene(nums, funcao(a, b) retorne a > b fim)
+escreva(lista.junte(nums, " "))
+escreva(lista.contem(nums, 8), lista.contem(nums, 77), lista.posicao_de(nums, 8), lista.tamanho(nums))
+local nave = {x = 10, y = 20, nome = "Estrela"}
+nave.x += 5
+nave["vidas"] = 3
+escreva(nave.x, nave.y, nave.nome, nave.vidas, nave.nada)
+local chaves = {}
+para k, v em pares({a = 1}) faca
+    escreva(k, v)
+fim
+local m = {{1, 2}, {3, 4}}
+escreva(m[2][1], #m)
+local vazio = {}
+escreva(#vazio, proximo(vazio))

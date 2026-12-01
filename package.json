@@ -1,0 +1,65 @@
+{
+  "name": "pseudo-lang",
+  "version": "0.4.0",
+  "description": "Linguagem de ensino com sintaxe Luau em português, inglês e espanhol. Motor seguro para jogos e apps no navegador; exporta Luau.",
+  "main": "dist/pseudo.mjs",
+  "scripts": {
+    "build": "node build.mjs && node jogos/build.mjs",
+    "test": "node build.mjs && node --test tests/run.mjs tests/ajuda.mjs tests/blocos.mjs tests/apps.mjs jogos/testes/labirinto.mjs jogos/testes/nave.mjs jogos/testes/novelo.mjs jogos/testes/abelha.mjs jogos/testes/banda.mjs jogos/testes/arena.mjs",
+    "docs": "node build.mjs && node scripts/gerar-referencia.mjs",
+    "test:navegador": "node tests/navegador/exemplos.mjs && node tests/navegador/trechos.mjs && node tests/navegador/componentes5b.mjs && node tests/navegador/exemplos5b.mjs && node jogos/build.mjs && node jogos/testes/navegador.mjs",
+    "typecheck": "tsc -p . && tsc -p jogos",
+    "jogos": "node jogos/build.mjs",
+    "site": "node site/gerar.mjs",
+    "test:site": "node build.mjs && node jogos/build.mjs && node site/gerar.mjs && node site/testes.mjs"
+  },
+  "keywords": [
+    "luau",
+    "educacao",
+    "programacao",
+    "scratch",
+    "blockly",
+    "portugues",
+    "espanol",
+    "linguagem"
+  ],
+  "author": "Gabura Digital",
+  "license": "MIT",
+  "devDependencies": {
+    "@blockly/field-multilineinput": "^13.5.0",
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/lint": "^6.9.8",
+    "@codemirror/search": "^6.7.3",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2",
+    "@fontsource/atkinson-hyperlegible": "^5.3.0",
+    "@fontsource/baloo-2": "^5.3.0",
+    "@fontsource/lilita-one": "^5.3.0",
+    "@fontsource/nunito": "^5.3.0",
+    "@types/leaflet": "^1.9.23",
+    "@types/node": "^26.6.11",
+    "blockly": "^13.5.0",
+    "esbuild": "^0.28.2",
+    "leaflet": "^1.9.4",
+    "playwright": "^1.63.0",
+    "qrcode": "^1.5.4",
+    "typescript": "^7.0.2"
+  },
+  "type": "module",
+  "module": "dist/pseudo.mjs",
+  "browser": "dist/pseudo.js",
+  "exports": {
+    ".": "./dist/pseudo.mjs",
+    "./runtime": "./dist/pseudo_runtime.luau"
+  },
+  "files": [
+    "dist",
+    "runtime",
+    "docs",
+    "llms.txt",
+    "README.md",
+    "LICENSE"
+  ]
+}

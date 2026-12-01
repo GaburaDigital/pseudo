@@ -1,0 +1,42 @@
+[
+  {
+    "data": "2026-12-01", "tipo": "novo", "produto": "site",
+    "texto": {
+      "pt": "Lançamento do site do PSEUDO: página principal, logo novo (a caixa vazia “imaginária”), documentação em português, inglês e espanhol, e o botão Instalar para usar tudo sem internet.",
+      "en": "PSEUDO site launch: home page, new logo (the empty “imaginary” box), docs in Portuguese, English and Spanish, and the Install button to use everything offline.",
+      "es": "Lanzamiento del sitio de PSEUDO: página principal, logo nuevo (la caja vacía “imaginaria”), documentación en portugués, inglés y español, y el botón Instalar para usar todo sin internet."
+    }
+  },
+  {
+    "data": "2026-12-01", "tipo": "novo", "produto": "jogos",
+    "texto": {
+      "pt": "Os 6 PSEUDO games completos, com música própria, créditos animados (botão “Ver créditos” no Progresso), relatório em PDF e o botão “Salvar para jogar sem internet”.",
+      "en": "All 6 PSEUDO games, with their own music, animated credits (“See credits” button in Progress), a PDF report and the “Save to play offline” button.",
+      "es": "Los 6 PSEUDO games completos, con música propia, créditos animados (botón “Ver créditos” en Progreso), informe en PDF y el botón “Guardar para jugar sin internet”."
+    }
+  },
+  {
+    "data": "2026-12-01", "tipo": "correcao", "produto": "jogos",
+    "texto": {
+      "pt": "As trilhas não tocam mais uma por cima da outra ao trocar de tela.",
+      "en": "Music tracks no longer play on top of each other when you change screens.",
+      "es": "Las pistas de música ya no suenan una encima de otra al cambiar de pantalla."
+    }
+  },
+  {
+    "data": "2026-12-01", "tipo": "melhoria", "produto": "editor",
+    "texto": {
+      "pt": "O editor e o PSEUDO apps ganharam o logo novo. Os exemplos da documentação abrem direto no editor (botão “Abrir no editor”).",
+      "en": "The editor and PSEUDO apps got the new logo. Examples in the docs open straight in the editor (“Open in the editor” button).",
+      "es": "El editor y PSEUDO apps recibieron el logo nuevo. Los ejemplos de la documentación se abren directo en el editor (botón “Abrir en el editor”)."
+    }
+  },
+  {
+    "data": "2026-12-01", "tipo": "novo", "produto": "linguagem",
+    "texto": {
+      "pt": "Situação no lançamento: linguagem PSEUDO 0.4.0 (português, inglês e espanhol, exporta Luau), editor com código e blocos, e o PSEUDO apps.",
+      "en": "Status at launch: PSEUDO language 0.4.0 (Portuguese, English and Spanish, exports Luau), editor with code and blocks, and PSEUDO apps.",
+      "es": "Estado en el lanzamiento: lenguaje PSEUDO 0.4.0 (portugués, inglés y español, exporta Luau), editor con código y bloques, y PSEUDO apps."
+    }
+  }
+]

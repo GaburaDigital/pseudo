@@ -1,0 +1,47 @@
+--!idioma pt
+para i = 1, 3 faca
+    escreva("para", i)
+fim
+para i = 10, 1, -3 faca
+    escreva("desce", i)
+fim
+local n = 0
+enquanto n < 3 faca
+    n += 1
+    se n == 2 entao
+        continue
+    fim
+    escreva("enquanto", n)
+fim
+repita
+    n -= 1
+ate n <= 0
+escreva("repita-ate", n)
+repita 3 vezes
+    n += 10
+fim
+escreva("vezes", n)
+local k = 0
+para sempre
+    k += 1
+    se k >= 4 entao
+        interrompa
+    fim
+fim
+escreva("sempre", k)
+repita ate k == 0
+    k -= 1
+fim
+escreva("repita ate", k)
+local frutas = {"maca", "uva", "pera"}
+para i, f em frutas faca
+    escreva(i, f)
+fim
+para i, f em ipares(frutas) faca
+    escreva("ipares", i, f)
+fim
+local soma = 0
+para _, v em {10, 20, 30} faca
+    soma += v
+fim
+escreva("soma", soma)

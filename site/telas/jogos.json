@@ -1,0 +1,28 @@
+{
+ "imagem": "jogos.jpg",
+ "largura": 1280,
+ "altura": 800,
+ "alt": "A estação dos PSEUDO games",
+ "pontos": [
+  [
+   30,
+   31
+  ],
+  [
+   1031,
+   35
+  ],
+  [
+   1152,
+   35
+  ],
+  [
+   1242,
+   35
+  ],
+  [
+   640,
+   435
+  ]
+ ]
+}

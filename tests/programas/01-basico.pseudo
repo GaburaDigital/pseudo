@@ -1,0 +1,21 @@
+--!idioma pt
+-- Variáveis, contas e textos
+local a, b = 7, 2
+escreva(a + b, a - b, a * b, a / b, a // b, a % b, a ^ b)
+escreva(-7 // 2, -7 % 2, 7 % -2, 10 / 4)
+local nome = "Fred"
+escreva("Olá, " .. nome .. "!", #nome)
+escreva(`{nome} tem {a * 2} sementes`)
+local x = 5
+x += 3
+x *= 2
+x -= 1
+x //= 2
+escreva(x)
+local s = "a"
+s ..= "b"
+escreva(s, 1 == 1, 1 ~= 1, nao verdadeiro, nulo == nulo)
+escreva(verdadeiro e "sim" ou "nao", falso ou 10, nulo e 1)
+local cor = se x > 5 entao "verde" senaose x > 2 entao "amarelo" senao "cinza"
+escreva(cor)
+escreva(0.1 + 0.2, 1e20, 2^53, 1/0, -1/0, 3.0, 1_000_000, 0xFF)

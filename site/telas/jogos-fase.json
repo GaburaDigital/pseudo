@@ -1,0 +1,32 @@
+{
+ "imagem": "jogos-fase.jpg",
+ "largura": 1280,
+ "altura": 800,
+ "alt": "Uma fase do Labirinto do Fred",
+ "pontos": [
+  [
+   14,
+   36
+  ],
+  [
+   221,
+   49
+  ],
+  [
+   620,
+   49
+  ],
+  [
+   294,
+   398
+  ],
+  [
+   294,
+   763
+  ],
+  [
+   934,
+   89
+  ]
+ ]
+}

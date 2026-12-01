@@ -1,0 +1,23 @@
+--!language en
+local scores = {12, 7, 30}
+local function best(list: {number}): number
+    local top = list[1]
+    for _, v in list do
+        if v > top then
+            top = v
+        end
+    end
+    return top
+end
+print("best", best(scores))
+repeat 2 times
+    print("hi")
+end
+local i = 0
+forever
+    i += 1
+    if i == 3 then
+        break
+    end
+end
+print(i, string.upper("ok"), math.floor(2.7), table.concat(scores, "-"))

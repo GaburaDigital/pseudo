@@ -1,0 +1,24 @@
+{
+ "imagem": "apps-programa.jpg",
+ "largura": 1280,
+ "altura": 800,
+ "alt": "A tela do programa do app",
+ "pontos": [
+  [
+   826,
+   28
+  ],
+  [
+   65,
+   94
+  ],
+  [
+   395,
+   85
+  ],
+  [
+   1220,
+   28
+  ]
+ ]
+}

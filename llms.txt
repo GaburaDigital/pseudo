@@ -1,0 +1,44 @@
+# Linguagem PSEUDO
+
+> Linguagem de ensino com sintaxe Luau em português (pt), inglês (en) ou espanhol (es). Motor em JavaScript (sem dependências, sem eval) para embutir em jogos/apps 2D e 3D no navegador; exporta Luau. Licença MIT (código). Versão do motor: 0.2.0.
+
+Regras rápidas para agentes de IA que escrevem código PSEUDO:
+- Primeira linha: `--!idioma pt`, `--!language en` ou `--!idioma es`.
+- Código nunca tem acento nem ç (fora de textos e comentários): `senao`, `funcao`, `posicao`.
+- Um único `fim`/`end`/`fin` fecha qualquer bloco. Listas começam em 1.
+- Português: se/entao/senaose/senao/fim, enquanto/faca, para/em, repita/ate, interrompa, continue, local funcao, retorne, e/ou/nao, verdadeiro/falso/nulo.
+- Espanhol: si/entonces/sinosi/sino/fin, mientras/hacer, para/en, repetir/hasta, interrumpir, continuar, local funcion, retornar, `y&`/`o|` (ou `&&`/`||`), no, verdadero/falso/nulo.
+- Inglês: igual ao Luau, mais `repeat N times`, `forever`, `wait until`, `when <evento> do`.
+- Prefira `local funcao` a função global. Use `espere()` dentro de laços infinitos.
+- Eventos: `quando inicio faca ... fim` (bandeira), `quando tecla("espaco") faca`, `quando mensagem("x") faca`, `envie("x")`.
+- `tipo_de(x)` devolve nomes do Luau ("number", "string", "table"...).
+- No PSEUDO editor existem bibliotecas de tartaruga (igual ao turtle do Python; em inglês os nomes são os do Python: forward, left, penup, begin_fill, circle, Turtle()), tela no modelo LÖVE (funções globais carregar/atualizar(dt)/desenhar/ao_apertar_tecla(tecla)/ao_clicar(x, y); em inglês load/update/draw/keypressed/mousepressed; tela.retangulo, tela.pixels para sprites), som (`som.nota`, `som.efeito`) e arquivo (`arquivo.escreva`, `arquivo.leia`). Tela: 480x360, (0,0) no canto de cima, y para baixo. Tartaruga: (0,0) no centro, y para cima, direção 0 = direita.
+- Em português `e`, `ou`, `nao`, `em`, `ate`, `fim` são palavras-chave: não use como nomes de variáveis.
+- Jogos de exemplo modulares (Snake, Pac-Man, Space Invaders) ficam em editor/exemplos.ts.
+
+Regras rápidas para agentes que embutem o motor:
+- `const vm = Pseudo.create({ lang, limits, extensions, host })`; `vm.load(codigo)` devolve erros; `vm.start()`; chame `vm.step(dt)` no loop do jogo.
+- Ações do jogo entram como extensões (nomes nos 3 idiomas + `run`). Nunca exponha funções perigosas: tudo o que a extensão faz, o aluno pode fazer.
+- Mostre textos do aluno com `textContent`, nunca `innerHTML`.
+
+## Documentação
+
+- [Guia de integração](docs/INTEGRACAO.md): API, opções, extensões, laço do jogo, segurança, erros, Luau.
+- [Referência](docs/REFERENCIA.md): palavras-chave, tipos, eventos, teclas e funções prontas nos três idiomas, com o equivalente Luau.
+- [PSEUDO apps](docs/APPS.md): montador de apps, componentes (propriedades, eventos e ações nos 3 idiomas), telas, formato do projeto e exportação.
+- [README](README.md): visão geral, estrutura e licença.
+
+## Código
+
+- [Motor (script clássico)](dist/pseudo.js): cria `window.Pseudo`.
+- [Motor (módulo ES)](dist/pseudo.mjs)
+- [Runtime Luau](dist/pseudo_runtime.luau)
+- [Exemplo de jogo 2D com extensão](exemplos/jogo-canvas.html)
+- [Programas de teste nos três idiomas](tests/programas/)
+- [Runtime dos apps](dist/pseudo-apps-runtime.js): cria `window.PseudoApps` (`PseudoApps.rodar(elemento, projeto)`).
+
+## Opcional
+
+- [Página de teste](dist/teste.html)
+- [Montador de apps](dist/apps.html)
+- [Fonte do motor](src/)
