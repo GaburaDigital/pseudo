@@ -219,7 +219,7 @@ test("caixa de blocos dos apps: todo bloco gera código válido", async () => {
   M.ATUAL.reg = reg;
   const tb = M.criarToolbox(reg, "pt", M.categoriasDaTela(p, t, "pt"), M.OCULTAR_APP);
   const trechos = [];
-  const expressoes = new Set(["pz_var", "pz_prop", "pz_member", "pz_index", "pz_num", "pz_str", "pz_bool", "pz_nil", "pz_arith", "pz_compare", "pz_logic", "pz_concat", "pz_unary", "pz_call", "pz_method", "pz_table", "pz_funcexpr", "pz_rawexpr", "pz_ifexpr", "pz_interp"]);
+  const expressoes = new Set(["pz_var", "pz_prop", "pz_member", "pz_index", "pz_num", "pz_str", "pz_bool", "pz_nil", "pz_arith", "pz_compare", "pz_logic", "pz_concat", "pz_unary", "pz_call", "pz_method", "pz_table", "pz_funcexpr", "pz_rawexpr", "pz_ifexpr", "pz_interp", "pz_atual"]);
   for (const cat of tb.contents) {
     for (const b of cat.contents) {
       if (b.kind !== "block") continue;

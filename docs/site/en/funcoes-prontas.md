@@ -13,6 +13,8 @@ Generated from the engine. The first column shows how to call the function in th
 
 ## Turtle, screen, sound and files
 
+For an example of each function, open the pages [Turtle](ref-tartaruga), [Screen](ref-tela), [Sound](ref-som), [Files](ref-arquivos), [Math](ref-matematica), [Text](ref-texto), [Lists](ref-listas) and [Time and date](ref-tempo).
+
 These functions exist in the [PSEUDO Editor](@editor) (and in any project that uses the editor libraries).
 
 ::: ref editor

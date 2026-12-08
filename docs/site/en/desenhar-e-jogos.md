@@ -97,4 +97,28 @@ sound.effect("coin")
 > [!dica]
 > In the editor, the **Examples** button has complete games to study: Snake, Pac-Man and Space Invaders. Open one, run it and then change something.
 
-All turtle, screen and sound functions are in the [function reference](funcoes-prontas).
+## Collision
+
+To know whether the player touched an obstacle, use `screen.collided` with the two rectangles (x, y, width and height of each). For circles, compare the `screen.distance` between the centers with the sum of the radii.
+
+```pseudo
+--!language en
+local x = 20
+
+function update(dt)
+  if key_down("right") then x += 150 * dt end
+end
+
+function draw()
+  screen.clear()
+  screen.color("blue")
+  screen.rectangle(x, 160, 40, 40)
+  screen.color("red")
+  screen.rectangle(300, 140, 60, 80)
+  if screen.collided(x, 160, 40, 40, 300, 140, 60, 80) then
+    screen.text("Hit!", 200, 40, 32)
+  end
+end
+```
+
+Every function has an example in the reference: [Turtle](ref-tartaruga), [Screen](ref-tela) and [Sound](ref-som).

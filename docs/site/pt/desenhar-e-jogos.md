@@ -97,4 +97,27 @@ som.efeito("moeda")
 > [!dica]
 > No editor, o botão **Exemplos** tem jogos completos para estudar: Cobrinha, Pac-Man e Invasores do Espaço. Abra, rode e depois mude alguma coisa.
 
-Todas as funções de tartaruga, tela e som estão na [referência de funções](funcoes-prontas).
+## Colisão
+
+Para saber se o jogador encostou num obstáculo, use `tela.colidiu` com os dois retângulos (x, y, largura e altura de cada um). Para círculos, compare a `tela.distancia` entre os centros com a soma dos raios.
+
+```pseudo
+local x = 20
+
+funcao atualizar(dt)
+  se tecla_pressionada("direita") entao x += 150 * dt fim
+fim
+
+funcao desenhar()
+  tela.limpe()
+  tela.cor("azul")
+  tela.retangulo(x, 160, 40, 40)
+  tela.cor("vermelho")
+  tela.retangulo(300, 140, 60, 80)
+  se tela.colidiu(x, 160, 40, 40, 300, 140, 60, 80) entao
+    tela.texto("Bateu!", 190, 40, 32)
+  fim
+fim
+```
+
+Cada função tem um exemplo na referência: [Tartaruga](ref-tartaruga), [Tela](ref-tela) e [Som](ref-som).

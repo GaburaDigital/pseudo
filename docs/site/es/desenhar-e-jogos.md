@@ -97,4 +97,28 @@ sonido.efecto("moneda")
 > [!dica]
 > En el editor, el botón **Ejemplos** (*Exemplos*) tiene juegos completos para estudiar: la Serpiente, Pac-Man e Invasores del Espacio. Abre uno, ejecútalo y después cambia algo.
 
-Todas las funciones de tortuga, pantalla y sonido están en la [referencia de funciones](funcoes-prontas).
+## Colisión
+
+Para saber si el jugador tocó un obstáculo, usa `pantalla.colisiono` con los dos rectángulos (x, y, ancho y alto de cada uno). Para círculos, compara la `pantalla.distancia` entre los centros con la suma de los radios.
+
+```pseudo
+--!idioma es
+local x = 20
+
+funcion actualizar(dt)
+  si tecla_presionada("derecha") entonces x += 150 * dt fin
+fin
+
+funcion dibujar()
+  pantalla.limpiar()
+  pantalla.color("azul")
+  pantalla.rectangulo(x, 160, 40, 40)
+  pantalla.color("rojo")
+  pantalla.rectangulo(300, 140, 60, 80)
+  si pantalla.colisiono(x, 160, 40, 40, 300, 140, 60, 80) entonces
+    pantalla.texto("¡Chocó!", 190, 40, 32)
+  fin
+fin
+```
+
+Cada función tiene un ejemplo en la referencia: [Tortuga](ref-tartaruga), [Pantalla](ref-tela) y [Sonido](ref-som).

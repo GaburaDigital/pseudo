@@ -1,5 +1,5 @@
 // runtime/pseudo_runtime.luau
-var pseudo_runtime_default = '--!nonstrict\n-- pseudo_runtime.luau\n-- Fun\xE7\xF5es de apoio para o Luau gerado pelo PSEUDO (licen\xE7a MIT).\n--\n-- Funciona em tr\xEAs modos, escolhidos sozinhos:\n--   "roblox": usa task.spawn / task.wait do Roblox.\n--   "host":   o anfitri\xE3o (ex.: Godot) chama Pseudo.step(dt) a cada quadro.\n--   "loop":   Luau puro (linha de comando). Pseudo.run() roda tudo at\xE9 o fim,\n--             com rel\xF3gio simulado (as esperas n\xE3o demoram de verdade).\n--\n-- Para trocar o comportamento numa plataforma nova, preencha Pseudo.adapter\n-- antes do c\xF3digo do aluno rodar (veja a documenta\xE7\xE3o de integra\xE7\xE3o).\n\nlocal Pseudo = {}\nPseudo.adapter = {} -- print, ask, clone, deleteClone, now\n\nlocal isRoblox = typeof(task) == "table" and typeof(task.wait) == "function" and typeof(task.spawn) == "function"\nPseudo.mode = if isRoblox then "roblox" else "loop"\n\n-- ---------------------------------------------------------------\n-- Rel\xF3gio e roteiros (corrotinas)\n-- ---------------------------------------------------------------\nlocal clock = 0\nlocal timerStart = 0\nlocal threads = {} -- { co, wake, join, handler }\nlocal handlers = {} -- { event, arg, fn, running }\nlocal STOP = "__pseudo_stop__"\n\nlocal function now()\n	if Pseudo.mode == "roblox" then\n		return os.clock()\n	end\n	return clock\nend\n\nlocal function spawnThread(fn, ...)\n	local co = coroutine.create(fn)\n	local th = { co = co, wake = 0, args = table.pack(...), started = false }\n	if Pseudo.mode == "roblox" then\n		task.spawn(co, ...)\n		th.started = true\n	end\n	table.insert(threads, th)\n	return th\nend\n\nlocal function isDone(th)\n	return coroutine.status(th.co) == "dead"\nend\n\nfunction Pseudo.wait(seconds: number?)\n	local s = seconds or 0\n	if Pseudo.mode == "roblox" then\n		return task.wait(s)\n	end\n	if coroutine.isyieldable() then\n		coroutine.yield("wait", s)\n	else\n		clock += s -- fora de um roteiro: s\xF3 avan\xE7a o rel\xF3gio\n	end\n	return s\nend\n\n-- Registra um evento: Pseudo.on("start", fn) / Pseudo.on("key", "space", fn)\nfunction Pseudo.on(event: string, ...)\n	local args = table.pack(...)\n	local fn = args[args.n]\n	local arg = if args.n > 1 then args[1] else nil\n	table.insert(handlers, { event = event, arg = arg, fn = fn })\nend\n\n-- Dispara um evento (o anfitri\xE3o chama para teclas, cliques e eventos do jogo).\nfunction Pseudo.emit(event: string, ...)\n	local payload = table.pack(...)\n	local started = {}\n	for _, h in handlers do\n		if h.event == event and (h.arg == nil or h.arg == payload[1] or h.arg == "any") then\n			if h.running and not isDone(h.running) then\n				if event ~= "message" then\n					continue\n				end\n				h.running.dead = true\n			end\n			local th = spawnThread(h.fn, table.unpack(payload, 1, payload.n))\n			h.running = th\n			table.insert(started, th)\n		end\n	end\n	return started\nend\n\nfunction Pseudo.broadcast(name: string)\n	return Pseudo.emit("message", name)\nend\n\nfunction Pseudo.broadcastAndWait(name: string)\n	local started = Pseudo.emit("message", name)\n	while true do\n		local all = true\n		for _, th in started do\n			if not isDone(th) and not th.dead then\n				all = false\n			end\n		end\n		if all then\n			break\n		end\n		Pseudo.wait()\n	end\nend\n\nfunction Pseudo.stopAll()\n	for _, th in threads do\n		th.dead = true\n	end\n	if coroutine.isyieldable() then\n		coroutine.yield(STOP)\n	end\nend\n\nfunction Pseudo.stopScript()\n	if coroutine.isyieldable() then\n		coroutine.yield(STOP)\n	end\nend\n\nfunction Pseudo.timer()\n	return now() - timerStart\nend\n\nfunction Pseudo.resetTimer()\n	timerStart = now()\nend\n\n-- Um passo do agendador (modo "host" e "loop").\nfunction Pseudo.step(dt: number?)\n	clock += dt or 0\n	local i = 1\n	while i <= #threads do\n		local th = threads[i]\n		if th.dead or isDone(th) then\n			table.remove(threads, i)\n			continue\n		end\n		if clock >= th.wake then\n			local ok, kind, value\n			if not th.started then\n				th.started = true\n				ok, kind, value = coroutine.resume(th.co, table.unpack(th.args, 1, th.args.n))\n			else\n				ok, kind, value = coroutine.resume(th.co)\n			end\n			if not ok then\n				error(kind, 0)\n			elseif kind == STOP then\n				th.dead = true\n			elseif kind == "wait" then\n				th.wake = clock + (value or 0)\n			end\n		end\n		i += 1\n	end\nend\n\n-- Come\xE7a o programa: dispara "start" e, no modo "loop", roda at\xE9 o fim.\nfunction Pseudo.run()\n	Pseudo.emit("start")\n	if Pseudo.mode ~= "loop" then\n		return\n	end\n	local guard = 0\n	while #threads > 0 and guard < 1e6 do\n		Pseudo.step(0)\n		-- Avan\xE7a o rel\xF3gio at\xE9 o pr\xF3ximo roteiro acordar.\n		local nextWake = math.huge\n		for _, th in threads do\n			if not th.dead and not isDone(th) and th.wake < nextWake then\n				nextWake = th.wake\n			end\n		end\n		if nextWake ~= math.huge and nextWake > clock then\n			clock = nextWake\n		elseif nextWake == clock then\n			clock += 1 / 60\n		end\n		guard += 1\n	end\nend\n\n-- ---------------------------------------------------------------\n-- Fun\xE7\xF5es prontas\n-- ---------------------------------------------------------------\nfunction Pseudo.ask(prompt: string): string\n	if Pseudo.adapter.ask then\n		return Pseudo.adapter.ask(prompt)\n	end\n	print(prompt)\n	return ""\nend\n\nfunction Pseudo.clone(target)\n	if Pseudo.adapter.clone then\n		local id = Pseudo.adapter.clone(target)\n		for _, h in handlers do\n			if h.event == "clone" then\n				spawnThread(h.fn, id)\n			end\n		end\n		return id\n	end\n	error("This app has no sprites to clone.")\nend\n\nfunction Pseudo.deleteClone()\n	if Pseudo.adapter.deleteClone then\n		Pseudo.adapter.deleteClone()\n	end\n	Pseudo.stopScript()\nend\n\n-- Textos com acentos: posi\xE7\xF5es contam letras (n\xE3o bytes).\nlocal function chars(s: string): { string }\n	local out = {}\n	for _, c in utf8.codes(s) do\n		table.insert(out, utf8.char(c))\n	end\n	return out\nend\n\nlocal function rel(i: number, len: number): number\n	if i < 0 then\n		return math.max(len + i + 1, 1)\n	end\n	return if i == 0 then 1 else i\nend\n\nfunction Pseudo.textSub(s: string, i: number?, j: number?): string\n	local c = chars(s)\n	local a = rel(i or 1, #c)\n	local b = j or -1\n	if b < 0 then\n		b = #c + b + 1\n	end\n	b = math.min(b, #c)\n	return table.concat(c, "", a, b)\nend\n\nfunction Pseudo.textFind(s: string, p: string, init: number?): (number?, number?)\n	local c = chars(s)\n	local startChar = rel(init or 1, #c)\n	local bytePos = utf8.offset(s, startChar) or (#s + 1)\n	local a = string.find(s, p, bytePos, true)\n	if not a then\n		return nil\n	end\n	local at = utf8.len(string.sub(s, 1, a - 1)) + 1\n	return at, at + (utf8.len(p) or #p) - 1\nend\n\nfunction Pseudo.textReplace(s: string, from: string, to: string): string\n	if from == "" then\n		return s\n	end\n	local out, i = {}, 1\n	while true do\n		local a, b = string.find(s, from, i, true)\n		if not a then\n			break\n		end\n		table.insert(out, string.sub(s, i, a - 1))\n		table.insert(out, to)\n		i = b + 1\n	end\n	table.insert(out, string.sub(s, i))\n	return table.concat(out)\nend\n\nfunction Pseudo.textReverse(s: string): string\n	local c = chars(s)\n	local out = {}\n	for i = #c, 1, -1 do\n		table.insert(out, c[i])\n	end\n	return table.concat(out)\nend\n\nfunction Pseudo.textContains(s: string, p: string): boolean\n	return string.find(s, p, 1, true) ~= nil\nend\n\nfunction Pseudo.textLetter(s: string, i: number): string\n	local c = chars(s)\n	return c[rel(i, #c)] or ""\nend\n\nfunction Pseudo.textTrim(s: string): string\n	return (string.gsub(s, "^%s*(.-)%s*$", "%1"))\nend\n\nfunction Pseudo.textStartsWith(s: string, p: string): boolean\n	return string.sub(s, 1, #p) == p\nend\n\nfunction Pseudo.textEndsWith(s: string, p: string): boolean\n	return p == "" or string.sub(s, -#p) == p\nend\n\n-- Mai\xFAsculas/min\xFAsculas que entendem acentos (string.upper do Luau s\xF3 troca A-Z).\nlocal LOWER = "\xE0\xE1\xE2\xE3\xE4\xE5\xE7\xE8\xE9\xEA\xEB\xEC\xED\xEE\xEF\xF1\xF2\xF3\xF4\xF5\xF6\xF9\xFA\xFB\xFC\xFD"\nlocal UPPER = "\xC0\xC1\xC2\xC3\xC4\xC5\xC7\xC8\xC9\xCA\xCB\xCC\xCD\xCE\xCF\xD1\xD2\xD3\xD4\xD5\xD6\xD9\xDA\xDB\xDC\xDD"\nlocal toUpper, toLower = {}, {}\ndo\n	local lo, up = chars(LOWER), chars(UPPER)\n	for i = 1, #lo do\n		toUpper[lo[i]] = up[i]\n		toLower[up[i]] = lo[i]\n	end\nend\n\nfunction Pseudo.textUpper(s: string): string\n	local out = {}\n	for _, c in chars(s) do\n		table.insert(out, toUpper[c] or string.upper(c))\n	end\n	return table.concat(out)\nend\n\nfunction Pseudo.textLower(s: string): string\n	local out = {}\n	for _, c in chars(s) do\n		table.insert(out, toLower[c] or string.lower(c))\n	end\n	return table.concat(out)\nend\n\nfunction Pseudo.pick(t: { any }): any\n	if #t == 0 then\n		return nil\n	end\n	return t[math.random(1, #t)]\nend\n\nPseudo.time = { now = os.clock, timer = Pseudo.timer, resetTimer = Pseudo.resetTimer }\n\nreturn Pseudo\n';
+var pseudo_runtime_default = '--!nonstrict\n-- pseudo_runtime.luau\n-- Fun\xE7\xF5es de apoio para o Luau gerado pelo PSEUDO (licen\xE7a MIT).\n--\n-- Funciona em tr\xEAs modos, escolhidos sozinhos:\n--   "roblox": usa task.spawn / task.wait do Roblox.\n--   "host":   o anfitri\xE3o (ex.: Godot) chama Pseudo.step(dt) a cada quadro.\n--   "loop":   Luau puro (linha de comando). Pseudo.run() roda tudo at\xE9 o fim,\n--             com rel\xF3gio simulado (as esperas n\xE3o demoram de verdade).\n--\n-- Para trocar o comportamento numa plataforma nova, preencha Pseudo.adapter\n-- antes do c\xF3digo do aluno rodar (veja a documenta\xE7\xE3o de integra\xE7\xE3o).\n\nlocal Pseudo = {}\nPseudo.adapter = {} -- print, ask, clone, deleteClone, now\n\nlocal isRoblox = typeof(task) == "table" and typeof(task.wait) == "function" and typeof(task.spawn) == "function"\nPseudo.mode = if isRoblox then "roblox" else "loop"\n\n-- ---------------------------------------------------------------\n-- Rel\xF3gio e roteiros (corrotinas)\n-- ---------------------------------------------------------------\nlocal clock = 0\nlocal timerStart = 0\nlocal threads = {} -- { co, wake, join, handler }\nlocal handlers = {} -- { event, arg, fn, running }\nlocal STOP = "__pseudo_stop__"\n\nlocal function now()\n	if Pseudo.mode == "roblox" then\n		return os.clock()\n	end\n	return clock\nend\n\nlocal function spawnThread(fn, ...)\n	local co = coroutine.create(fn)\n	local th = { co = co, wake = 0, args = table.pack(...), started = false }\n	if Pseudo.mode == "roblox" then\n		task.spawn(co, ...)\n		th.started = true\n	end\n	table.insert(threads, th)\n	return th\nend\n\nlocal function isDone(th)\n	return coroutine.status(th.co) == "dead"\nend\n\nfunction Pseudo.wait(seconds: number?)\n	local s = seconds or 0\n	if Pseudo.mode == "roblox" then\n		return task.wait(s)\n	end\n	if coroutine.isyieldable() then\n		coroutine.yield("wait", s)\n	else\n		clock += s -- fora de um roteiro: s\xF3 avan\xE7a o rel\xF3gio\n	end\n	return s\nend\n\n-- Registra um evento: Pseudo.on("start", fn) / Pseudo.on("key", "space", fn)\nfunction Pseudo.on(event: string, ...)\n	local args = table.pack(...)\n	local fn = args[args.n]\n	local arg = if args.n > 1 then args[1] else nil\n	table.insert(handlers, { event = event, arg = arg, fn = fn })\nend\n\n-- Dispara um evento (o anfitri\xE3o chama para teclas, cliques e eventos do jogo).\nfunction Pseudo.emit(event: string, ...)\n	local payload = table.pack(...)\n	local started = {}\n	for _, h in handlers do\n		if h.event == event and (h.arg == nil or h.arg == payload[1] or h.arg == "any") then\n			if h.running and not isDone(h.running) then\n				if event ~= "message" then\n					continue\n				end\n				h.running.dead = true\n			end\n			local th = spawnThread(h.fn, table.unpack(payload, 1, payload.n))\n			h.running = th\n			table.insert(started, th)\n		end\n	end\n	return started\nend\n\nfunction Pseudo.broadcast(name: string)\n	return Pseudo.emit("message", name)\nend\n\nfunction Pseudo.broadcastAndWait(name: string)\n	local started = Pseudo.emit("message", name)\n	while true do\n		local all = true\n		for _, th in started do\n			if not isDone(th) and not th.dead then\n				all = false\n			end\n		end\n		if all then\n			break\n		end\n		Pseudo.wait()\n	end\nend\n\nfunction Pseudo.stopAll()\n	for _, th in threads do\n		th.dead = true\n	end\n	if coroutine.isyieldable() then\n		coroutine.yield(STOP)\n	end\nend\n\nfunction Pseudo.stopScript()\n	if coroutine.isyieldable() then\n		coroutine.yield(STOP)\n	end\nend\n\nfunction Pseudo.timer()\n	return now() - timerStart\nend\n\nfunction Pseudo.resetTimer()\n	timerStart = now()\nend\n\n-- Um passo do agendador (modo "host" e "loop").\nfunction Pseudo.step(dt: number?)\n	clock += dt or 0\n	local i = 1\n	while i <= #threads do\n		local th = threads[i]\n		if th.dead or isDone(th) then\n			table.remove(threads, i)\n			continue\n		end\n		if clock >= th.wake then\n			local ok, kind, value\n			if not th.started then\n				th.started = true\n				ok, kind, value = coroutine.resume(th.co, table.unpack(th.args, 1, th.args.n))\n			else\n				ok, kind, value = coroutine.resume(th.co)\n			end\n			if not ok then\n				error(kind, 0)\n			elseif kind == STOP then\n				th.dead = true\n			elseif kind == "wait" then\n				th.wake = clock + (value or 0)\n			end\n		end\n		i += 1\n	end\nend\n\n-- Come\xE7a o programa: dispara "start" e, no modo "loop", roda at\xE9 o fim.\nfunction Pseudo.run()\n	Pseudo.emit("start")\n	if Pseudo.mode ~= "loop" then\n		return\n	end\n	local guard = 0\n	while #threads > 0 and guard < 1e6 do\n		Pseudo.step(0)\n		-- Avan\xE7a o rel\xF3gio at\xE9 o pr\xF3ximo roteiro acordar.\n		local nextWake = math.huge\n		for _, th in threads do\n			if not th.dead and not isDone(th) and th.wake < nextWake then\n				nextWake = th.wake\n			end\n		end\n		if nextWake ~= math.huge and nextWake > clock then\n			clock = nextWake\n		elseif nextWake == clock then\n			clock += 1 / 60\n		end\n		guard += 1\n	end\nend\n\n-- ---------------------------------------------------------------\n-- Fun\xE7\xF5es prontas\n-- ---------------------------------------------------------------\nfunction Pseudo.ask(prompt: string): string\n	if Pseudo.adapter.ask then\n		return Pseudo.adapter.ask(prompt)\n	end\n	print(prompt)\n	return ""\nend\n\nfunction Pseudo.clone(target)\n	if Pseudo.adapter.clone then\n		local id = Pseudo.adapter.clone(target)\n		for _, h in handlers do\n			if h.event == "clone" then\n				spawnThread(h.fn, id)\n			end\n		end\n		return id\n	end\n	error("This app has no sprites to clone.")\nend\n\nfunction Pseudo.deleteClone()\n	if Pseudo.adapter.deleteClone then\n		Pseudo.adapter.deleteClone()\n	end\n	Pseudo.stopScript()\nend\n\n-- Textos com acentos: posi\xE7\xF5es contam letras (n\xE3o bytes).\nlocal function chars(s: string): { string }\n	local out = {}\n	for _, c in utf8.codes(s) do\n		table.insert(out, utf8.char(c))\n	end\n	return out\nend\n\nlocal function rel(i: number, len: number): number\n	if i < 0 then\n		return math.max(len + i + 1, 1)\n	end\n	return if i == 0 then 1 else i\nend\n\nfunction Pseudo.textSub(s: string, i: number?, j: number?): string\n	local c = chars(s)\n	local a = rel(i or 1, #c)\n	local b = j or -1\n	if b < 0 then\n		b = #c + b + 1\n	end\n	b = math.min(b, #c)\n	return table.concat(c, "", a, b)\nend\n\nfunction Pseudo.textFind(s: string, p: string, init: number?): (number?, number?)\n	local c = chars(s)\n	local startChar = rel(init or 1, #c)\n	local bytePos = utf8.offset(s, startChar) or (#s + 1)\n	local a = string.find(s, p, bytePos, true)\n	if not a then\n		return nil\n	end\n	local at = utf8.len(string.sub(s, 1, a - 1)) + 1\n	return at, at + (utf8.len(p) or #p) - 1\nend\n\nfunction Pseudo.textReplace(s: string, from: string, to: string): string\n	if from == "" then\n		return s\n	end\n	local out, i = {}, 1\n	while true do\n		local a, b = string.find(s, from, i, true)\n		if not a then\n			break\n		end\n		table.insert(out, string.sub(s, i, a - 1))\n		table.insert(out, to)\n		i = b + 1\n	end\n	table.insert(out, string.sub(s, i))\n	return table.concat(out)\nend\n\nfunction Pseudo.textReverse(s: string): string\n	local c = chars(s)\n	local out = {}\n	for i = #c, 1, -1 do\n		table.insert(out, c[i])\n	end\n	return table.concat(out)\nend\n\nfunction Pseudo.textContains(s: string, p: string): boolean\n	return string.find(s, p, 1, true) ~= nil\nend\n\nfunction Pseudo.textLetter(s: string, i: number): string\n	local c = chars(s)\n	return c[rel(i, #c)] or ""\nend\n\nfunction Pseudo.textTrim(s: string): string\n	return (string.gsub(s, "^%s*(.-)%s*$", "%1"))\nend\n\nfunction Pseudo.textStartsWith(s: string, p: string): boolean\n	return string.sub(s, 1, #p) == p\nend\n\nfunction Pseudo.textEndsWith(s: string, p: string): boolean\n	return p == "" or string.sub(s, -#p) == p\nend\n\n-- Mai\xFAsculas/min\xFAsculas que entendem acentos (string.upper do Luau s\xF3 troca A-Z).\nlocal LOWER = "\xE0\xE1\xE2\xE3\xE4\xE5\xE7\xE8\xE9\xEA\xEB\xEC\xED\xEE\xEF\xF1\xF2\xF3\xF4\xF5\xF6\xF9\xFA\xFB\xFC\xFD"\nlocal UPPER = "\xC0\xC1\xC2\xC3\xC4\xC5\xC7\xC8\xC9\xCA\xCB\xCC\xCD\xCE\xCF\xD1\xD2\xD3\xD4\xD5\xD6\xD9\xDA\xDB\xDC\xDD"\nlocal toUpper, toLower = {}, {}\ndo\n	local lo, up = chars(LOWER), chars(UPPER)\n	for i = 1, #lo do\n		toUpper[lo[i]] = up[i]\n		toLower[up[i]] = lo[i]\n	end\nend\n\nfunction Pseudo.textUpper(s: string): string\n	local out = {}\n	for _, c in chars(s) do\n		table.insert(out, toUpper[c] or string.upper(c))\n	end\n	return table.concat(out)\nend\n\nfunction Pseudo.textLower(s: string): string\n	local out = {}\n	for _, c in chars(s) do\n		table.insert(out, toLower[c] or string.lower(c))\n	end\n	return table.concat(out)\nend\n\nfunction Pseudo.pick(t: { any }): any\n	if #t == 0 then\n		return nil\n	end\n	return t[math.random(1, #t)]\nend\n\n-- Data e hora do aparelho (tempo.data_atual / tempo.atual)\nfunction Pseudo.date()\n	local d = os.date("*t")\n	return { year = d.year, month = d.month, day = d.day, hour = d.hour, minute = d.min, second = d.sec, weekday = d.wday }\nend\n\nfunction Pseudo.current(part: string): number\n	local v = Pseudo.date()[part]\n	if v == nil then error("atual: parte da data desconhecida: " .. tostring(part)) end\n	return v\nend\n\nPseudo.time = { now = os.clock, timer = Pseudo.timer, resetTimer = Pseudo.resetTimer, date = Pseudo.date, current = Pseudo.current }\n\nreturn Pseudo\n';
 
 // src/diagnostics.ts
 var TYPE_WORDS = {
@@ -539,6 +539,15 @@ var KEYS = {
   enter: { pt: "enter", en: "enter", es: "enter" },
   any: { pt: "qualquer", en: "any", es: "cualquiera" }
 };
+var DATE_FIELDS = {
+  year: { pt: "ano", en: "year", es: "anio" },
+  month: { pt: "mes", en: "month", es: "mes" },
+  day: { pt: "dia", en: "day", es: "dia" },
+  hour: { pt: "hora", en: "hour", es: "hora" },
+  minute: { pt: "minuto", en: "minute", es: "minuto" },
+  second: { pt: "segundo", en: "second", es: "segundo" },
+  weekday: { pt: "dia_semana", en: "weekday", es: "dia_semana" }
+};
 var LANG_DIRECTIVE = {
   pt: "--!idioma pt",
   en: "--!language en",
@@ -561,6 +570,7 @@ var CONTEXTUAL_BY_WORD = reverse(CONTEXTUAL);
 var TYPE_BY_WORD = reverse(TYPES);
 var EVENT_BY_WORD = reverse(EVENTS);
 var KEY_BY_WORD = reverse(KEYS);
+var DATE_FIELD_BY_WORD = reverse(DATE_FIELDS);
 function keywordInOtherLang(word, lang) {
   for (const other of LANGS) {
     if (other === lang) continue;
@@ -1838,6 +1848,9 @@ var Printer = class {
     this.o = o;
     this.out = [];
     this.ind = 0;
+    // ------------------------------------------------------------
+    /** Variáveis que guardam tempo.data_atual(): os campos delas (ano, mes...) são traduzidos. */
+    this.datas = /* @__PURE__ */ new Set();
     this.indent = o.indent ?? "    ";
   }
   get luau() {
@@ -1859,8 +1872,30 @@ var Printer = class {
   comment(c) {
     return c.block ? `--[[${c.text}]]` : `--${c.text}`;
   }
-  // ------------------------------------------------------------
+  ehData(e) {
+    while (e.kind === "Paren") e = e.expr;
+    return e.kind === "Call" && this.builtinDef(e.fn)?.id === "time.date";
+  }
+  /** Procura `local d = tempo.data_atual()` (e `d = ...`) em todo o programa. */
+  acharDatas(no) {
+    if (!no || typeof no !== "object") return;
+    if (Array.isArray(no)) {
+      for (const x of no) this.acharDatas(x);
+      return;
+    }
+    if (no.kind === "Local") no.names.forEach((n, i) => {
+      if (no.values[i] && this.ehData(no.values[i])) this.datas.add(n.name);
+    });
+    if (no.kind === "Assign") no.targets.forEach((t, i) => {
+      if (t.kind === "Name" && !t.builtin && no.values[i] && this.ehData(no.values[i])) this.datas.add(t.name);
+    });
+    for (const k in no) if (k !== "from" && k !== "to") {
+      const v = no[k];
+      if (v && typeof v === "object") this.acharDatas(v);
+    }
+  }
   print(chunk) {
+    this.acharDatas(chunk.block);
     const body = [];
     this.out = body;
     this.block(chunk.block, false);
@@ -2106,6 +2141,10 @@ var Printer = class {
           const pid = this.reg.propByWord[this.o.sourceLang].get(e.name);
           if (pid) return `${obj}.${this.luau ? pid : this.reg.props.get(pid)[this.o.lang]}`;
         }
+        if (this.ehData(e.obj) || e.obj.kind === "Name" && !e.obj.builtin && this.datas.has(e.obj.name)) {
+          const id = DATE_FIELD_BY_WORD[this.o.sourceLang].get(e.name);
+          if (id) return `${obj}.${this.luau ? id : DATE_FIELDS[id][this.o.lang]}`;
+        }
         if (this.luau && LUAU_RESERVED.has(e.name)) return `${obj}[${JSON.stringify(e.name)}]`;
         return `${obj}.${e.name}`;
       }
@@ -2114,6 +2153,10 @@ var Printer = class {
       case "Call": {
         const args = e.args.map((a) => this.expr(a));
         const def = this.builtinDef(e.fn);
+        if (def?.id === "time.current" && e.args[0]?.kind === "String") {
+          const id = DATE_FIELD_BY_WORD[this.o.sourceLang].get(e.args[0].value);
+          if (id) args[0] = JSON.stringify(this.luau ? id : DATE_FIELDS[id][this.o.lang]);
+        }
         if (def && this.luau) {
           return this.luauForm(this.o.roblox && def.luauRoblox ? def.luauRoblox : def.luau, args);
         }
@@ -2451,6 +2494,19 @@ function format(fmt, args, ctx) {
   });
 }
 var N = (pt, en, es) => ({ pt, en, es });
+function partesDaData() {
+  const d = /* @__PURE__ */ new Date();
+  return { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate(), hour: d.getHours(), minute: d.getMinutes(), second: d.getSeconds(), weekday: d.getDay() + 1 };
+}
+function parteDaData(v) {
+  if (typeof v !== "string") return void 0;
+  const w = stripAccents(v.trim().toLowerCase()).replace(/\s+/g, "_");
+  for (const l of LANGS) {
+    const id = DATE_FIELD_BY_WORD[l].get(w);
+    if (id) return id;
+  }
+  return void 0;
+}
 var fn = (id, names, luau, impl, extra = {}) => ({ kind: "fn", id, names, luau, impl, ...extra });
 var genFn = (id, names, luau, impl, extra = {}) => ({ kind: "fn", id, names, luau, impl, yields: true, ...extra });
 var NEXT = new NativeFunction("next", (a, ctx) => {
@@ -2737,7 +2793,24 @@ var STDLIB = [
       fn("time.reset_timer", N("zere_cronometro", "reset_timer", "reiniciar_cronometro"), "Pseudo.resetTimer", (_a, ctx) => {
         ctx.vm.resetTimer();
         return void 0;
-      }, { block: N("zere o cron\xF4metro", "reset timer", "reiniciar cron\xF3metro") })
+      }, { block: N("zere o cron\xF4metro", "reset timer", "reiniciar cron\xF3metro") }),
+      // Data e hora do aparelho. A tabela usa os nomes do idioma do programa (ano, mes, dia...).
+      fn("time.date", N("data_atual", "current_date", "fecha_actual"), "Pseudo.date", (_a, ctx) => {
+        const t = new PTable();
+        const agora = partesDaData();
+        for (const k of Object.keys(DATE_FIELDS)) t.set(DATE_FIELDS[k][ctx.lang], agora[k]);
+        return t;
+      }, { returns: "table", block: N("data atual", "current date", "fecha actual") }),
+      // Uma parte da data: atual("ano"), atual("hora")... (como o "atual (ano)" do Scratch)
+      fn("time.current", N("atual", "current", "actual"), "Pseudo.current", (a, ctx) => {
+        const k = parteDaData(a[0]);
+        if (!k) throw new RawError("PS-E021", { fn: ctx.displayName, message: {
+          pt: `"${String(a[0])}" n\xE3o \xE9 uma parte da data. Use: ${Object.values(DATE_FIELDS).map((x) => x.pt).join(", ")}.`,
+          en: `"${String(a[0])}" is not a part of the date. Use: ${Object.values(DATE_FIELDS).map((x) => x.en).join(", ")}.`,
+          es: `"${String(a[0])}" no es una parte de la fecha. Usa: ${Object.values(DATE_FIELDS).map((x) => x.es).join(", ")}.`
+        }[ctx.lang] });
+        return partesDaData()[k];
+      }, { returns: "number", params: [{ type: "string" }] })
     ]
   }
 ];

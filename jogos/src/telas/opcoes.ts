@@ -4,6 +4,7 @@ import { h, ic, botao, abrirDialogo } from "../nucleo/ui.js";
 import { sons } from "../nucleo/sons.js";
 import { falar, ROTEIRO } from "../nucleo/falas.js";
 import { aplicarAparencia } from "./aparencia.js";
+import { leveAtivo, definirLeve } from "../../../editor/leve.js";
 
 type Aba = "som" | "legendas" | "programar" | "leitura";
 
@@ -28,9 +29,18 @@ function escolha<T extends string>(rotulo: string, opcoes: [T, string][], atual:
   return h("div", { class: "cartao-opcao" }, h("b", {}, rotulo), g);
 }
 
+/** Modo super otimizado: guardado no aparelho e igual no editor e no apps. */
+function cartaoLeve(): HTMLElement {
+  const inp = h("input", { type: "checkbox", role: "switch", checked: leveAtivo(), onchange: (e: Event) => definirLeve((e.target as HTMLInputElement).checked) });
+  return h("div", { class: "cartao-opcao" },
+    h("label", { class: "chave" }, h("span", {}, "Modo super otimizado"), inp, h("i", { "aria-hidden": "true" })),
+    h("p", { class: "nota" }, "Para celulares mais fracos ou que travam: sem música, sem animações e sem sombras. Os efeitos sonoros continuam."));
+}
+
 function conteudo(aba: Aba): HTMLElement {
   const o = estado.opcoes;
   if (aba === "som") return h("div", { class: "aba-conteudo" },
+    ...(leveAtivo() ? [h("p", { class: "nota" }, "A música está desligada pelo modo super otimizado (aba Leitura).")] : []),
     volume("Música", "musica", "musica", "musicaOn", () => sons.fanfarra()),
     volume("Efeitos", "efeitos", "efeitos", "efeitosOn", () => sons.vitoria(3)),
     volume("Vozes", "vozes", "vozes", "vozesOn", () => void falar([ROTEIRO.estacao.abertura[0]])),
@@ -49,6 +59,7 @@ function conteudo(aba: Aba): HTMLElement {
   return h("div", { class: "aba-conteudo" },
     h("div", { class: "cartao-opcao" }, chave("Fonte de leitura fácil", "fonteFacil")),
     h("div", { class: "cartao-opcao" }, chave("Reduzir animações", "reduzirAnimacoes")),
+    cartaoLeve(),
     escolha("Como prefere ser chamado?", [["companheiro", "Companheiro"], ["companheira", "Companheira"]], o.chamado, (v) => (o.chamado = v)));
 }
 

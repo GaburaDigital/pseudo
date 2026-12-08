@@ -60,4 +60,4 @@ export const CSS_MARCA = `.marca-pseudo{display:inline-flex;align-items:center;g
 .marca-pseudo .simb{color:#0f7f7a;flex:none}
 .marca-pseudo b{font:800 22px/1 'Baloo 2',system-ui,sans-serif;letter-spacing:.02em}
 .selo-pseudo{font:800 12px/1 'Baloo 2',system-ui,sans-serif;color:#0c1a24;padding:4px 9px 3px;border-radius:999px}
-@media (prefers-color-scheme:dark){.marca-pseudo .simb{color:#4fd6d0}}`;
+@media (prefers-color-scheme:dark){:root:not([data-tema]) .marca-pseudo .simb{color:#4fd6d0}}:root[data-tema="escuro"] .marca-pseudo .simb{color:#4fd6d0}`;

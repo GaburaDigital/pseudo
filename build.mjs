@@ -31,8 +31,15 @@ const { marcaFerramenta, CSS_MARCA, faviconSVG } = await import("./site/marca.mj
 const baloo = readFileSync("node_modules/@fontsource/baloo-2/files/baloo-2-latin-800-normal.woff2").toString("base64");
 const cssMarca = `@font-face{font-family:'Baloo 2';font-weight:800;font-display:swap;src:url(data:font/woff2;base64,${baloo}) format('woff2')}\n${CSS_MARCA}`;
 const icone = `<link rel="icon" href="data:image/svg+xml;base64,${Buffer.from(faviconSVG()).toString("base64")}">\n<link rel="manifest" href="../manifest.webmanifest">\n<meta name="theme-color" content="#0c1a24">`;
+// Tema claro/escuro das ferramentas, aplicado antes de desenhar (sem piscar).
+// Preferência guardada no aparelho: "auto" (segue o sistema), "claro" ou "escuro".
+const TEMA_JS = `<script>(function(){var K="pseudo-tema",m=matchMedia("(prefers-color-scheme: dark)"),cbs=[];
+function pref(){try{return localStorage.getItem(K)||"auto"}catch(e){return "auto"}}
+function aplicar(){var p=pref(),e=p==="escuro"||(p!=="claro"&&m.matches),r=document.documentElement;r.dataset.tema=e?"escuro":"claro";r.style.colorScheme=e?"dark":"light";cbs.forEach(function(f){try{f(e)}catch(x){}})}
+m.addEventListener("change",aplicar);addEventListener("storage",function(e){if(e.key===K)aplicar()});
+window.PseudoTema={pref:pref,escuro:function(){return document.documentElement.dataset.tema==="escuro"},mudar:function(p){try{localStorage.setItem(K,p)}catch(e){}aplicar()},aoMudar:function(f){cbs.push(f)}};aplicar()})();</script>`;
 const comMarca = (html, produto, extraCss = "") => html.replace(`<!--PSEUDO_MARCA:${produto}-->`, () => marcaFerramenta(produto))
-  .replace("/*PSEUDO_CSS_MARCA*/", () => cssMarca + extraCss).replace("<!--PSEUDO_ICONE-->", () => icone);
+  .replace("/*PSEUDO_CSS_MARCA*/", () => cssMarca + extraCss).replace("<!--PSEUDO_ICONE-->", () => icone + "\n" + TEMA_JS);
 
 // Página de teste com o motor embutido (um único arquivo HTML)
 try {

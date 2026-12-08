@@ -33,6 +33,16 @@ Cada encuentro dura unos 50 minutos. Ajústalo al ritmo del grupo.
 2. En el editor, elige el límite **Clase** (*Aula*) en el botón de configuración: un bucle sin fin muestra el error muy rápido, sin congelar el dispositivo.
 3. Decide el idioma del código. Para la mayoría de los grupos, el español es el mejor comienzo; el inglés prepara para Luau y Roblox.
 
+## Celulares más débiles
+
+En algunos celulares más sencillos, la pantalla puede congelarse, quedar en blanco o mostrar una franja con "estática" en el medio. Para esos dispositivos existe el **modo súper optimizado**:
+
+- **Dónde activarlo:** en el editor, en **Configuración › Rendimiento**; en PSEUDO apps, en **Proyectos**; en PSEUDO games, en **Opciones › Lectura**. Activado en una herramienta, vale para las tres en ese dispositivo.
+- **Qué cambia:** quita animaciones, transiciones, sombras y desenfoques; el área de bloques queda sin la cuadrícula de puntos y sin el brillo de selección; las pantallas de dibujo son más livianas y se actualizan como máximo 30 veces por segundo. En los juegos, la música no suena (los efectos de sonido siguen) y el código de la fase se guarda en cada cambio.
+- **Aviso automático:** cuando el dispositivo parece lento en los primeros segundos, PSEUDO pregunta si quieres activar el modo. Nunca lo activa solo.
+
+Los programas, las fases y el progreso funcionan igual en los dos modos.
+
 ## Consejos de mediación
 
 - **Predecir antes de ejecutar.** Pide al grupo que diga qué va a pasar. Después ejecuta y compara.

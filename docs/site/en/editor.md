@@ -13,10 +13,10 @@ The [PSEUDO Editor](@editor) is where you write, run and fix programs. It works 
 ::: tela editor
 
 1. **PSEUDO editor**: goes back to the site's home page.
-2. **New** (*Novo*): starts a blank program. The previous one is not lost: use **Undo** (Ctrl + Z) to get it back.
-3. **Examples** (*Exemplos*): ready-made programs to study, from "Hello, world" to games like Snake, Pac-Man and Space Invaders.
+2. **New** (*Novo*): starts a blank program. First the editor asks for confirmation and offers **Save a copy first** (*Salvar uma cópia antes*), which downloads the current program as a `.txt` file.
+3. **Examples** (*Exemplos*): ready-made programs to study, from "Hello, world" to games like Snake, Pac-Man and Space Invaders. Opening an example also asks for confirmation, because it replaces the program in the editor.
 4. **Language**: Portuguese, English or Spanish. Changing the language **translates the whole program**.
-5. **Settings**: the safety limits (Class, Default or Free). See [When there is an error](erros#safety-limits).
+5. **Settings**: the **appearance** (Automatic, which follows the device, Light or Dark), the **super optimized mode** for weaker phones (see [In class](em-aula#weaker-phones)) and the safety limits (Class, Default or Free). See [When there is an error](erros#safety-limits).
 6. **Help** (*Ajuda*, or **F1** with the cursor on a word): explanations with examples you can try.
 7. **Run** (*Rodar*, or **Ctrl + Enter**). Next to it, **Stop** (*Parar*) interrupts the program.
 8. **Text | Blocks** (*Texto | Blocos*): type code or build with blocks. It is the same program in both.
@@ -30,7 +30,7 @@ The [PSEUDO Editor](@editor) is where you write, run and fix programs. It works 
 ::: tela editor-blocos
 
 1. **Blocks**: turns on blocks mode (the code is still there, under **Text**).
-2. **Block toolbox**: the categories, with Scratch's colors. Tap a category and drag a block.
+2. **Block toolbox**: the categories, with Scratch's colors, each split into sections (for example, Operators has Arithmetic, Comparisons, Logic, Text and Math; Input & output has the Files section). Tap a category and drag a block.
 3. **Workspace**: snap the blocks together. To delete one, drag it back to the toolbox.
 4. **Controls**: undo, redo, zoom in, zoom out and center.
 

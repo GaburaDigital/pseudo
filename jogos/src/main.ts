@@ -17,6 +17,7 @@ import { telaProgresso } from "./telas/progresso.js";
 import { telaFinal, finalLiberado, finalVisto } from "./telas/final.js";
 import { trilha, deixa, TRILHA_DO_JOGO, preparar, assinatura, tocandoAgora, trilhasLigadas } from "./nucleo/musica.js";
 import { aplicarAparencia } from "./telas/aparencia.js";
+import { iniciarLeve } from "../../editor/leve.js";
 
 const PRONTOS: Record<string, JogoDef<any>> = { labirinto: LABIRINTO, nave: NAVE, novelo: NOVELO, abelha: ABELHA, banda: BANDA, arena: ARENA };
 const JOGOS: ItemEstacao[] = [
@@ -81,6 +82,8 @@ function rota() {
 (window as any).__pseudoJogos = { tela: () => tela, audio: { assinatura, tocandoAgora, trilhasLigadas } };
 
 aplicarAparencia();
+// modo super otimizado (Opções › Leitura), guardado no aparelho e igual no editor e no apps
+iniciarLeve();
 preparar("mus_estacao_loop", "mus_fase_completa");
 addEventListener("hashchange", rota);
 rota();

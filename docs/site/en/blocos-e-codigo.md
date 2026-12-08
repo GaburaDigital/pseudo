@@ -21,6 +21,21 @@ end
 
 Tap **See as blocks** on this example to compare.
 
+## Numbers and texts inside blocks
+
+The white slots in blocks (where a number or a text goes) work like in Scratch:
+
+- Tap the slot to type another value.
+- Drop a variable or another round block **on top of** the slot: the value is kept underneath and does not leave the block.
+- Take the block away and the old value comes back. The slot is never empty.
+
+```pseudo
+local radius = 5
+print(radius * 2)
+```
+
+In **See as blocks**, the `2` is a white slot and `radius` is a block dropped on top of another slot.
+
 ## Block colors
 
 The colors follow Scratch 3, so people who know it feel at home:
@@ -29,13 +44,23 @@ The colors follow Scratch 3, so people who know it feel at home:
 | --- | --- | --- |
 | Yellow | Events | `when start do`, `when key(...)` |
 | Light orange | Control | `repeat`, `if`, `wait` |
-| Green | Operators, Math and Text | math, comparisons, `and`, `or`, joining text |
+| Green | Operators | Arithmetic, Comparisons, Logic, Text and Math sections |
 | Orange | Variables | creating and changing variables |
 | Red-orange | Lists & tables | creating lists, adding and removing items |
 | Pink | Functions | creating and calling functions |
-| Purple | Input & output | `print`, `ask` |
-| Light blue | Sensing & time | timer, key pressed |
+| Purple | Input & output | `print`, `ask` and the Files section |
+| Light blue | Sensing & time | key pressed, mouse, timer, date and time |
 | Teal, blue and lilac | Turtle, Screen and Sound | drawing, animation, playing notes |
+
+## Command blocks and round blocks
+
+- **Command blocks** (with a notch on top and a bump below) do something: `forward ( ) steps`, `write ( ) to file ( )`.
+- **Round blocks** (reporters) give back a value and go inside other blocks: `x position`, `contents of file ( )`.
+- **Hexagonal blocks** give back `true` or `false` and go in `if` and `while`: `file ( ) exists?`.
+
+Some functions work both ways. `speed(5)` changes the speed (a command, which is what the toolbox shows) and `speed()` reads the speed (round). When converting text to blocks, PSEUDO picks the right block for each use.
+
+Every function has an example in the reference: [Turtle](ref-tartaruga), [Screen](ref-tela), [Sound](ref-som), [Files](ref-arquivos), [Math](ref-matematica), [Text](ref-texto), [Lists](ref-listas) and [Time and date](ref-tempo).
 
 ## When to use each
 

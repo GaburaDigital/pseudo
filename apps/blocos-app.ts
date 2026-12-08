@@ -24,20 +24,20 @@ export function categoriasDaTela(p: Projeto, tela: TelaApp, lang: Lang): any[] {
     const props = def.props.filter((d) => !d.leitura);
     if (props.length) {
       const d0 = props[0];
-      contents.push({ kind: "block", type: "pz_set", fields: { OP: "=" }, inputs: { ALVO: { block: { type: "pz_prop", extraState: { obj: c.nome }, fields: { PROP: d0.id } } }, VALOR: { block: valorExemplo(d0, lang) } } });
+      contents.push({ kind: "block", type: "pz_set", fields: { OP: "=" }, inputs: { ALVO: { block: { type: "pz_prop", extraState: { obj: c.nome }, fields: { PROP: d0.id } } }, VALOR: (() => { const v = valorExemplo(d0, lang); return v.type === "pz_bool" ? { block: v } : { shadow: v }; })() } });
     }
     if (def.props.length) contents.push({ kind: "block", type: "pz_prop", extraState: { obj: c.nome }, fields: { PROP: (def.props.find((d) => d.leitura || d.soPrograma) ?? def.props[0]).id } });
     for (const m of def.metodos) {
       const inputs: Record<string, any> = { OBJ: { block: { type: "pz_var", fields: { NOME: c.nome } } } };
-      m.args.forEach((_, i) => (inputs["A" + i] = { block: { type: "pz_num", fields: { NUM: "10" } } }));
-      if (c.tipo === "Notifier" || c.tipo === "TinyDB") m.args.forEach((a, i) => (inputs["A" + i] = { block: { type: "pz_str", fields: { TEXTO: a[lang] } } }));
+      m.args.forEach((_, i) => (inputs["A" + i] = { shadow: { type: "pz_num", fields: { NUM: "10" } } }));
+      if (c.tipo === "Notifier" || c.tipo === "TinyDB") m.args.forEach((a, i) => (inputs["A" + i] = { shadow: { type: "pz_str", fields: { TEXTO: a[lang] } } }));
       contents.push({ kind: "block", type: m.retorna ? "pz_method" : "pz_methodS", fields: { NOME: m.names[lang] }, extraState: { n: m.args.length }, inputs });
     }
   }
   // telas
   contents.push({ kind: "label", text: ({ pt: "Telas", en: "Screens", es: "Pantallas" } as const)[lang] });
   const outra = p.telas.find((t) => t !== tela)?.nome ?? "Tela2";
-  contents.push({ kind: "block", type: "pz_callS", extraState: { fn: "", id: "app.open_screen", n: 1 }, inputs: { A0: { block: { type: "pz_str", fields: { TEXTO: outra } } } } });
+  contents.push({ kind: "block", type: "pz_callS", extraState: { fn: "", id: "app.open_screen", n: 1 }, inputs: { A0: { shadow: { type: "pz_str", fields: { TEXTO: outra } } } } });
   contents.push({ kind: "block", type: "pz_callS", extraState: { fn: "", id: "app.close_screen", n: 0 } });
   contents.push({ kind: "block", type: "pz_call", extraState: { fn: "", id: "app.start_value", n: 0 } });
   void k;

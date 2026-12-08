@@ -106,6 +106,8 @@ export const DESC: Record<string, [string, string]> = {
   "time.now": ["tempo.agora()", "Segundos desde que o programa começou."],
   "time.timer": ["tempo.cronometro()", "Segundos desde o último `zere_cronometro`."],
   "time.reset_timer": ["tempo.zere_cronometro()", "Zera o cronômetro."],
+  "time.date": ["tempo.data_atual()", "Tabela com a data e a hora do aparelho: `ano`, `mes`, `dia`, `hora`, `minuto`, `segundo` e `dia_semana` (1 = domingo)."],
+  "time.current": ["tempo.atual(parte)", "Uma parte da data de hoje: `\"ano\"`, `\"mes\"`, `\"dia\"`, `\"hora\"`, `\"minuto\"`, `\"segundo\"` ou `\"dia_semana\"`."],
   // tartaruga (nomes em inglês = nomes do turtle do Python)
   "turtle.forward": ["avance(passos)", "Anda para frente; desenha se a caneta estiver abaixada. (Python: forward)"],
   "turtle.back": ["recue(passos)", "Anda para trás. (Python: back)"],
@@ -169,6 +171,8 @@ export const DESC: Record<string, [string, string]> = {
   "screen.mouse_x": ["tela.mouse_x()", "Posição x do mouse ou do dedo."],
   "screen.mouse_y": ["tela.mouse_y()", "Posição y do mouse ou do dedo."],
   "screen.mouse_down": ["tela.mouse_pressionado()", "`verdadeiro` enquanto o mouse ou o dedo está apertado."],
+  "screen.collide": ["tela.colidiu(x1, y1, largura1, altura1, x2, y2, largura2, altura2)", "`verdadeiro` se os dois retângulos se encostam. Serve para saber se o jogador bateu num obstáculo."],
+  "screen.distance": ["tela.distancia(x1, y1, x2, y2)", "Distância entre dois pontos. Serve para saber se duas bolas se tocam."],
   "screen.width": ["tela.largura", "Largura da tela: 480."],
   "screen.height": ["tela.altura", "Altura da tela: 360."],
   // som
@@ -466,7 +470,7 @@ export const TOPICS: HelpTopic[] = [
         id: "tempo", title: "Tempo", keywords: "espere cronometro agora tempo esperar segundos",
         body: [
           { code: `tempo.zere_cronometro()\nespere(1.5)\nescreva("Passaram", tempo.cronometro(), "segundos")` },
-          { ref: ["wait", "time.now", "time.timer", "time.reset_timer"] },
+          { ref: ["wait", "time.now", "time.timer", "time.reset_timer", "time.date", "time.current"] },
         ],
       },
       {
@@ -532,7 +536,7 @@ export const TOPICS: HelpTopic[] = [
           "Também existe o jeito do Scratch: `quando quadro faca ... fim` roda a cada quadro e `quando tecla(\"espaco\") faca` a cada toque.",
           { tip: "Diferenças do LÖVE: nomes em português, ângulos em graus (no LÖVE são radianos), cores por nome ou de 0 a 255 (no LÖVE, de 0 a 1), sem imagens e fontes externas (use `tela.pixels` para sprites)." },
           "Cores: `\"preto\"`, `\"branco\"`, `\"vermelho\"`, `\"verde\"`, `\"azul\"`, `\"amarelo\"`, `\"laranja\"`, `\"roxo\"`, `\"rosa\"`, `\"cinza\"`, `\"marrom\"`, `\"ciano\"`, `\"lima\"`, `\"agua\"`, `\"noite\"`, um código `\"#ff8800\"` ou três números de 0 a 255.",
-          { ref: ["screen.clear", "screen.background", "screen.color", "screen.line_width", "screen.rectangle", "screen.circle", "screen.ellipse", "screen.arc", "screen.triangle", "screen.polygon", "screen.line", "screen.point", "screen.text", "screen.text_width", "screen.pixels", "screen.push", "screen.pop", "screen.translate", "screen.rotate", "screen.scale", "screen.width", "screen.height", "screen.mouse_x", "screen.mouse_y", "screen.mouse_down", "turtle.key_down"] },
+          { ref: ["screen.clear", "screen.background", "screen.color", "screen.line_width", "screen.rectangle", "screen.circle", "screen.ellipse", "screen.arc", "screen.triangle", "screen.polygon", "screen.line", "screen.point", "screen.text", "screen.text_width", "screen.pixels", "screen.push", "screen.pop", "screen.translate", "screen.rotate", "screen.scale", "screen.width", "screen.height", "screen.mouse_x", "screen.mouse_y", "screen.mouse_down", "turtle.key_down", "screen.collide", "screen.distance"] },
         ],
       },
       {

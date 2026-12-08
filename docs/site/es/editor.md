@@ -13,10 +13,10 @@ El [Editor PSEUDO](@editor) es donde escribes, ejecutas y corriges programas. Fu
 ::: tela editor
 
 1. **PSEUDO editor**: vuelve a la página principal del sitio.
-2. **Nuevo** (*Novo*): empieza un programa en blanco. El anterior no se pierde: usa **Deshacer** (Ctrl + Z) para recuperarlo.
-3. **Ejemplos** (*Exemplos*): programas listos para estudiar, desde "Hola, mundo" hasta juegos como la Serpiente, Pac-Man e Invasores del Espacio.
+2. **Nuevo** (*Novo*): empieza un programa en blanco. Antes, el editor pide confirmación y ofrece **Guardar una copia antes** (*Salvar uma cópia antes*), que descarga el programa actual como archivo `.txt`.
+3. **Ejemplos** (*Exemplos*): programas listos para estudiar, desde "Hola, mundo" hasta juegos como la Serpiente, Pac-Man e Invasores del Espacio. Abrir un ejemplo también pide confirmación, porque cambia el programa del editor.
 4. **Idioma**: portugués, inglés o español. Cambiar el idioma **traduce todo el programa**.
-5. **Configuración**: los límites de seguridad (Clase, Normal o Libre). Mira [Cuando hay un error](erros#limites-de-seguridad).
+5. **Configuración**: la **apariencia** (Automático, que sigue al dispositivo, Claro u Oscuro), el **modo súper optimizado** para celulares más débiles (mira [En clase](em-aula#celulares-mas-debiles)) y los límites de seguridad (Clase, Normal o Libre). Mira [Cuando hay un error](erros#limites-de-seguridad).
 6. **Ayuda** (*Ajuda*, o **F1** con el cursor sobre una palabra): explicaciones con ejemplos para probar.
 7. **Ejecutar** (*Rodar*, o **Ctrl + Enter**). Al lado, **Detener** (*Parar*) interrumpe el programa.
 8. **Texto | Bloques** (*Texto | Blocos*): escribe código o arma con bloques. Es el mismo programa en los dos.
@@ -30,7 +30,7 @@ El [Editor PSEUDO](@editor) es donde escribes, ejecutas y corriges programas. Fu
 ::: tela editor-blocos
 
 1. **Bloques**: activa el modo de bloques (el código sigue ahí, en **Texto**).
-2. **Caja de bloques**: las categorías, con los colores de Scratch. Toca una categoría y arrastra el bloque.
+2. **Caja de bloques**: las categorías, con los colores de Scratch, cada una dividida en secciones (por ejemplo, Operadores tiene Cuentas, Comparaciones, Lógica, Texto y Matemáticas; Entrada y salida tiene la sección Archivos). Toca una categoría y arrastra el bloque.
 3. **Área de armado**: encaja los bloques. Para borrar uno, arrástralo de vuelta a la caja.
 4. **Controles**: deshacer, rehacer, acercar, alejar y centrar.
 

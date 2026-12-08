@@ -13,7 +13,9 @@ import * as BlocklyEs from "blockly/msg/es";
 import type { Lang } from "../../src/lexicon.js";
 import { Registry, type Extension, type FnDef } from "../../src/registry.js";
 import { translate } from "../../src/index.js";
-import { VERIFICADOR, ARIDADE, ATUAL, CARREGANDO, CORES, modeloDe, funcoesIrmas, categoriaDe, criarTema, registrarBlocos, tr } from "./definicoes.js";
+import { VERIFICADOR, ATUAL, CARREGANDO, CORES, modeloDe, categoriaDe, criarTema, registrarBlocos, tr } from "./definicoes.js";
+import { ARGS, encaixes, MATEMATICA_MENU, type Arg } from "./paleta.js";
+import { leveAtivo } from "../leve.js";
 import { codigoParaBlocos, blocosParaCodigo, type WorkspaceState } from "./conversao.js";
 
 export { codigoParaBlocos, blocosParaCodigo, registrarBlocos };
@@ -24,32 +26,46 @@ const MSGS: Record<Lang, any> = { pt: BlocklyPt, en: BlocklyEn, es: BlocklyEs };
 // ------------------------------------------------------------
 // Caixa de blocos (toolbox)
 // ------------------------------------------------------------
-// valores iniciais são blocos comuns (não "sombras"): o aluno pode arrancar e trocar
-const num = (v: number | string) => ({ block: { type: "pz_num", fields: { NUM: String(v) } } });
-const txt = (v: string) => ({ block: { type: "pz_str", fields: { TEXTO: v } } });
+// Números e textos entram como "sombra" (o campo branco do Scratch): soltar um
+// repórter em cima não expulsa o campo, e ao tirar o repórter o campo volta.
+const num = (v: number | string) => ({ shadow: { type: "pz_num", fields: { NUM: String(v) } } });
+const txt = (v: string) => ({ shadow: { type: "pz_str", fields: { TEXTO: v } } });
+// Variável de exemplo: bloco de verdade, com um campo guardado por baixo.
+const vrN = (nome: string, v: number | string = 0) => ({ block: { type: "pz_var", fields: { NOME: nome } }, ...num(v) });
+const vrT = (nome: string) => ({ block: { type: "pz_var", fields: { NOME: nome } }, ...txt("") });
+// Variável onde o bloco pede um nome ou uma lista (alvo de "mude", lista do "para cada")
 const vr = (nome: string) => ({ block: { type: "pz_var", fields: { NOME: nome } } });
 
-const EXEMPLO_TXT: Record<Lang, string> = { pt: "Olá!", en: "Hello!", es: "¡Hola!" };
 
-function blocoChamada(reg: Registry, id: string, lang: Lang): any | null {
+/** Valor de exemplo de um encaixe (ver ARGS em paleta.ts). */
+function encaixe(a: Arg, lang: Lang): any {
+  if (a === null) return undefined;
+  if (typeof a === "number") return num(a);
+  if (typeof a === "string") return txt(a);
+  if ("v" in a) return vr(a.v[lang]);
+  return txt(a[lang]);
+}
+
+/**
+ * Bloco de uma função pronta. Os encaixes e a frase vêm de paleta.ts; sem valores
+ * de exemplo, usa a menor quantidade de encaixes que tem frase.
+ * forma: "cmd" (encaixa na pilha) ou "rep" (repórter redondo). Padrão: pelo retorno.
+ */
+function blocoChamada(reg: Registry, id: string, lang: Lang, forma?: "cmd" | "rep"): any | null {
   const def = reg.def(id) as FnDef | undefined;
   if (!def || def.kind !== "fn") return null;
-  const modelo = modeloDe(id);
-  const params = def.params ?? [];
-  let n = modelo ? (modelo.match(/\{\d\}/g) || []).length : ARIDADE[id] ? ARIDADE[id][0] : params.filter((p) => !p.optional || p.default !== undefined).length;
-  const inputs: Record<string, any> = {};
-  for (let i = 0; i < n; i++) {
-    const p = params[i];
-    const d = p?.default;
-    if (!p && id.startsWith("string.") && i === 0) inputs["A" + i] = txt("PSEUDO");
-    else if (!p && (id.startsWith("table.") || categoriaDe(id) === "lists") && i === 0) inputs["A" + i] = vr(({ pt: "numeros", en: "numbers", es: "numeros" } as const)[lang]);
-    else if (p?.type === "string" || typeof d === "string") inputs["A" + i] = txt(typeof d === "string" ? d : id === "print" || id === "ask" ? EXEMPLO_TXT[lang] : "");
-    else if (p?.type === "number" || typeof d === "number") inputs["A" + i] = num(typeof d === "number" ? d : 10);
-    else if (p?.type === "table") inputs["A" + i] = vr(({ pt: "numeros", en: "numbers", es: "numeros" } as const)[lang]);
-    else if (p?.type === "any" && (id === "print")) inputs["A" + i] = txt(EXEMPLO_TXT[lang]);
-    else inputs["A" + i] = num(lang === "en" ? 10 : 10);
+  let args: Arg[] | undefined = ARGS[id];
+  let n = args?.length ?? 0;
+  if (!args) {
+    const modelo = modeloDe(id, undefined);
+    const params = def.params ?? [];
+    n = modelo !== undefined ? encaixes(modelo) : params.filter((p) => !p.optional).length;
+    args = Array.from({ length: n }, (_, i) => (params[i]?.type === "string" ? "" : params[i]?.type === "table" ? { v: { pt: "numeros", en: "numbers", es: "numeros" } } : 0));
   }
-  return { kind: "block", type: def.returns ? "pz_call" : "pz_callS", extraState: { fn: "", id, n }, inputs };
+  const inputs: Record<string, any> = {};
+  args.forEach((a, i) => { const v = encaixe(a, lang); if (v) inputs["A" + i] = v; });
+  const type = forma === "cmd" ? "pz_callS" : forma === "rep" ? "pz_call" : def.returns ? "pz_call" : "pz_callS";
+  return { kind: "block", type, extraState: { fn: "", id, n }, inputs };
 }
 
 /** Blocos que não fazem sentido num lugar (ex.: clones e "quando clicado" sem componente nos apps). */
@@ -69,28 +85,25 @@ function filtrar(cats: any[], o: Ocultar): any[] {
 export function criarToolbox(reg: Registry, lang: Lang, extras: any[] = [], ocultar: Ocultar = {}): any {
   const B = (type: string, extra: any = {}) => ({ kind: "block", type, ...extra });
   const L = (pt: string, en: string, es: string) => ({ pt, en, es })[lang];
-  const porCategoria = new Map<string, any[]>();
-  const ids = [...reg.globals.values()].flatMap((d) => (d.kind === "module" ? d.members.map((m) => m.id) : [d.id]));
-  const grupos = new Set<string>();
-  for (const id of ids) {
-    // pares/ipares/proximo são usados pelo bloco "para i, v em" (sozinhos não fazem nada)
-    if (id === "pairs" || id === "ipairs" || id === "next") continue;
-    const cat = categoriaDe(id);
-    const b = blocoChamada(reg, id, lang);
-    if (!b) continue;
-    // funções irmãs (mesmo módulo, mesmo jeito de chamar) aparecem uma vez só: o bloco tem a lista
-    if (reg.members.has(id) && !modeloDe(id)) {
-      const irmas = funcoesIrmas(id, b.extraState.n);
-      const chave = irmas.map(([, v]) => v).sort().join("|") + "|" + b.type;
-      if (irmas.length > 1 && grupos.has(chave)) continue;
-      grupos.add(chave);
-    }
-    if (!porCategoria.has(cat)) porCategoria.set(cat, []);
-    porCategoria.get(cat)!.push(b);
-  }
-  const prontas = (cat: string) => porCategoria.get(cat) ?? [];
+  // pares/ipares/proximo são usados pelo "para i, v em"; as de matemática de um número ficam no menu do "arredonde"
+  const usadas = new Set<string>(["pairs", "ipairs", "next", "pcall", "table.unpack", "turtle.position", ...MATEMATICA_MENU]);
+  /** Bloco de função pronta (marca como usada para não repetir no fim da categoria). */
+  const fn = (id: string, forma?: "cmd" | "rep") => { usadas.add(id); return blocoChamada(reg, id, lang, forma); };
+  /** Título de seção dentro da categoria. */
+  const secao = (pt: string, en: string, es: string) => ({ kind: "label", text: L(pt, en, es), "web-class": "pz-secao" });
+  /** Constante de módulo (matematica.pi, tela.largura...). */
+  const constante = (id: string) => {
+    const d: any = reg.def(id);
+    if (!d) return null;
+    const mod: any = reg.def(id.slice(0, id.indexOf(".")));
+    return B("pz_var", { fields: { NOME: `${mod.names[lang]}.${d.names[lang]}` }, extraState: { id } });
+  };
+  /** Bloco "funcao nome(params)" com o nome especial dos jogos (carregar, atualizar...). */
+  const funcaoJogo = (nomes: [string, string, string], sig: string) =>
+    B("pz_funcC", { fields: { TIPO: "global", NOME: L(...nomes), SIG: sig } });
+
   const evs = [...reg.events.values()];
-  const cat = (key: string, contents: any[]) => ({ kind: "category", name: tr(key), categorystyle: "pz_" + key, contents });
+  const cat = (key: string, contents: any[]) => ({ kind: "category", name: tr(key), categorystyle: "pz_" + key, contents: contents.filter(Boolean) });
 
   const categorias = [
     cat("events", [
@@ -100,13 +113,13 @@ export function criarToolbox(reg: Registry, lang: Lang, extras: any[] = [], ocul
       B("pz_when", { fields: { EVENTO: "message" }, extraState: { arg: true }, inputs: { ARG: txt(L("mensagem1", "message1", "mensaje1")) } }),
       ...evs.filter((e) => !["start", "key", "clicked", "message"].includes(e.id)).map((e) =>
         B("pz_when", { fields: { EVENTO: e.id }, ...(e.params?.length || ["timer_above", "loudness_above"].includes(e.id) ? { extraState: { arg: true }, inputs: { ARG: num(10) } } : {}) })),
-      ...prontas("events"),
+      fn("broadcast"), fn("broadcast_and_wait"),
     ]),
     cat("control", [
-      ...prontas("control").filter((b) => b.extraState.id === "wait"),
+      fn("wait"),
       B("pz_times", { inputs: { N: num(10) } }),
       B("pz_forever"),
-      B("pz_if", { inputs: { COND0: { block: { type: "pz_compare", fields: { OP: ">" }, inputs: { A: vr("x"), B: num(5) } } } } }),
+      B("pz_if", { inputs: { COND0: { block: { type: "pz_compare", fields: { OP: ">" }, inputs: { A: vrN("x"), B: num(5) } } } } }),
       B("pz_if", { extraState: { elseifs: 0, senao: true } }),
       B("pz_wait_until"),
       B("pz_until_scratch"),
@@ -116,45 +129,55 @@ export function criarToolbox(reg: Registry, lang: Lang, extras: any[] = [], ocul
       B("pz_repeat"),
       B("pz_break"),
       B("pz_continue"),
-      ...prontas("control").filter((b) => b.extraState.id !== "wait"),
+      fn("stop_all"), fn("stop_script"),
+      fn("create_clone"), fn("delete_clone"),
+      fn("error"), fn("assert"),
     ]),
+    // Operadores, texto e matemática juntos, em seções
     cat("operators", [
+      secao("Contas", "Arithmetic", "Cuentas"),
       B("pz_arith", { fields: { OP: "+" }, inputs: { A: num(1), B: num(2) } }),
       B("pz_arith", { fields: { OP: "-" }, inputs: { A: num(5), B: num(2) } }),
       B("pz_arith", { fields: { OP: "*" }, inputs: { A: num(3), B: num(4) } }),
       B("pz_arith", { fields: { OP: "/" }, inputs: { A: num(10), B: num(2) } }),
       B("pz_arith", { fields: { OP: "%" }, inputs: { A: num(10), B: num(3) } }),
+      fn("math.random"),
+      secao("Comparações", "Comparisons", "Comparaciones"),
       B("pz_compare", { fields: { OP: ">" }, inputs: { A: num(5), B: num(3) } }),
       B("pz_compare", { fields: { OP: "<" }, inputs: { A: num(3), B: num(5) } }),
       B("pz_compare", { fields: { OP: "==" }, inputs: { A: num(1), B: num(1) } }),
+      secao("Lógica", "Logic", "Lógica"),
       B("pz_logic", { fields: { OP: "and" } }),
       B("pz_logic", { fields: { OP: "or" } }),
       B("pz_unary", { fields: { OP: "not" } }),
-      B("pz_num", { fields: { NUM: "0" } }),
       B("pz_bool", { fields: { VAL: "true" } }),
       B("pz_nil"),
       B("pz_ifexpr"),
-      ...prontas("operators"),
-    ]),
-    cat("math", prontas("math")),
-    cat("text", [
-      B("pz_str", { fields: { TEXTO: EXEMPLO_TXT[lang] } }),
-      B("pz_concat", { inputs: { A: txt(L("Olá, ", "Hello, ", "Hola, ")) } }),
-      B("pz_interp", { extraState: { partes: [L("Pontos: ", "Score: ", "Puntos: "), null, ""] }, fields: { T0: L("Pontos: ", "Score: ", "Puntos: "), T2: "" }, inputs: { E1: vr(L("pontos", "score", "puntos")) } }),
-      B("pz_unary", { fields: { OP: "#" }, inputs: { A: txt("PSEUDO") } }),
-      B("pz_method", { fields: { NOME: L("maiusculas", "upper", "mayusculas") }, inputs: { OBJ: vr(L("nome", "name", "nombre")) } }),
-      ...prontas("text"),
+      secao("Texto", "Text", "Texto"),
+      B("pz_concat", { inputs: { A: txt(L("Olá, ", "Hello, ", "Hola, ")), B: txt(L("mundo", "world", "mundo")) } }),
+      B("pz_interp", { extraState: { partes: [L("Pontos: ", "Score: ", "Puntos: "), null, ""] }, fields: { T0: L("Pontos: ", "Score: ", "Puntos: "), T2: "" }, inputs: { E1: vrT(L("pontos", "score", "puntos")) } }),
+      fn("string.len"), fn("string.letter"), fn("string.sub"),
+      fn("string.upper"), fn("string.lower"),
+      fn("string.contains"), fn("string.starts_with"), fn("string.ends_with"), fn("string.find"),
+      fn("string.replace"), fn("string.split"), fn("string.rep"), fn("string.reverse"), fn("string.trim"),
+      fn("string.format"), fn("string.byte"), fn("string.char"),
+      fn("tostring"), fn("tonumber"), fn("typeof"),
+      secao("Matemática", "Math", "Matemáticas"),
+      fn("math.round"),
+      fn("math.min"), fn("math.max"), fn("math.clamp"), fn("math.atan2"),
+      constante("math.pi"), constante("math.huge"),
     ]),
     cat("variables", [
       B("pz_local", { fields: { NOME: L("pontos", "score", "puntos") }, inputs: { VALOR: num(0) } }),
       B("pz_set", { fields: { OP: "=" }, inputs: { ALVO: vr(L("pontos", "score", "puntos")), VALOR: num(10) } }),
       B("pz_set", { fields: { OP: "+=" }, inputs: { ALVO: vr(L("pontos", "score", "puntos")), VALOR: num(1) } }),
       B("pz_var", { fields: { NOME: L("pontos", "score", "puntos") } }),
-      B("pz_setmulti", { fields: { ALVOS: "a, b" }, extraState: { n: 2 }, inputs: { V0: vr("b"), V1: vr("a") } }),
+      B("pz_setmulti", { fields: { ALVOS: "a, b" }, extraState: { n: 2 }, inputs: { V0: vrN("b"), V1: vrN("a") } }),
       B("pz_campo", { fields: { NOME: "x" }, inputs: { V: num(0) } }),
       B("pz_member", { fields: { CAMPO: "x" }, inputs: { OBJ: vr(L("jogador", "player", "jugador")) } }),
     ]),
     cat("lists", [
+      secao("Criar", "Create", "Crear"),
       B("pz_local", { fields: { NOME: L("numeros", "numbers", "numeros") }, inputs: { VALOR: { block: { type: "pz_table", extraState: { n: 3 }, inputs: { V0: num(10), V1: num(20), V2: num(30) } } } } }),
       B("pz_table", { extraState: { n: 0 } }),
       B("pz_table", { extraState: { n: 2 }, inputs: {
@@ -162,13 +185,16 @@ export function criarToolbox(reg: Registry, lang: Lang, extras: any[] = [], ocul
         V1: { block: { type: "pz_campo", fields: { NOME: "y" }, inputs: { V: num(0) } } } } }),
       B("pz_campo", { fields: { NOME: L("nome", "name", "nombre") }, inputs: { V: txt(L("Ana", "Ana", "Ana")) } }),
       B("pz_campo_chave", { inputs: { K: txt(L("vermelho", "red", "rojo")), V: num(3) } }),
+      fn("table.create"),
+      secao("Mudar", "Change", "Cambiar"),
+      fn("table.insert"), fn("table.remove", "cmd"), fn("table.sort"), fn("table.clear"),
+      secao("Consultar", "Read", "Consultar"),
       B("pz_index", { inputs: { OBJ: vr(L("numeros", "numbers", "numeros")), CHAVE: num(1) } }),
-      B("pz_unary", { fields: { OP: "#" }, inputs: { A: vr(L("numeros", "numbers", "numeros")) } }),
-      ...prontas("lists"),
+      fn("table.size"), fn("table.contains"), fn("table.find"), fn("table.pick"), fn("table.concat"),
     ]),
     cat("functions", [
       B("pz_func", { fields: { TIPO: "local", NOME: L("dobro", "double", "doble"), SIG: "(n)" } }),
-      B("pz_return", { extraState: { n: 1 }, inputs: { V0: { block: { type: "pz_arith", fields: { OP: "*" }, inputs: { A: vr("n"), B: num(2) } } } } }),
+      B("pz_return", { extraState: { n: 1 }, inputs: { V0: { block: { type: "pz_arith", fields: { OP: "*" }, inputs: { A: vrN("n"), B: num(2) } } } } }),
       B("pz_callS", { extraState: { fn: L("dobro", "double", "doble"), id: "", n: 1 }, fields: { FN: L("dobro", "double", "doble") }, inputs: { A0: num(5) } }),
       B("pz_call", { extraState: { fn: L("dobro", "double", "doble"), id: "", n: 1 }, fields: { FN: L("dobro", "double", "doble") }, inputs: { A0: num(5) } }),
       B("pz_funcexpr", { fields: { SIG: "()" } }),
@@ -176,13 +202,84 @@ export function criarToolbox(reg: Registry, lang: Lang, extras: any[] = [], ocul
       B("pz_funcC", { fields: { TIPO: "local", NOME: L("ajudante", "helper", "ayudante"), SIG: "()" } }),
       B("pz_do"),
     ]),
-    cat("io", prontas("io")),
-    cat("sensing", prontas("sensing")),
+    cat("io", [
+      secao("Escrever e perguntar", "Print and ask", "Escribir y preguntar"),
+      fn("print"), fn("ask"),
+      secao("Arquivos", "Files", "Archivos"),
+      fn("file.write"), fn("file.append"), fn("file.read"), fn("file.lines"),
+      fn("file.exists"), fn("file.delete"), fn("file.list"),
+    ]),
+    cat("sensing", [
+      secao("Teclado e mouse", "Keyboard and mouse", "Teclado y ratón"),
+      fn("turtle.key_down"), fn("screen.mouse_x"), fn("screen.mouse_y"), fn("screen.mouse_down"),
+      secao("Tempo", "Time", "Tiempo"),
+      fn("time.timer"), fn("time.reset_timer"), fn("time.now"),
+      secao("Data e hora", "Date and time", "Fecha y hora"),
+      (usadas.add("time.current"), reg.def("time.current") ? B("pz_atual", { fields: { PARTE: "year" } }) : null),
+      fn("time.date"),
+    ]),
+    cat("turtle", [
+      secao("Movimento", "Motion", "Movimiento"),
+      fn("turtle.forward"), fn("turtle.back"), fn("turtle.right"), fn("turtle.left"),
+      fn("turtle.goto"), fn("turtle.setx"), fn("turtle.sety"), fn("turtle.setheading"), fn("turtle.home"),
+      secao("Caneta", "Pen", "Lápiz"),
+      fn("turtle.pendown"), fn("turtle.penup"), fn("turtle.pencolor"), fn("turtle.pensize", "cmd"),
+      fn("turtle.fillcolor"), fn("turtle.begin_fill"), fn("turtle.end_fill"), fn("turtle.color"),
+      secao("Desenho", "Drawing", "Dibujo"),
+      fn("turtle.circle"), fn("turtle.dot"), fn("turtle.stamp"), fn("turtle.write"),
+      fn("turtle.bgcolor"), fn("turtle.clear"), fn("turtle.reset"),
+      secao("Aparência", "Looks", "Apariencia"),
+      fn("turtle.showturtle"), fn("turtle.hideturtle"), fn("turtle.shape", "cmd"), fn("turtle.speed", "cmd"),
+      secao("Valores", "Values", "Valores"),
+      fn("turtle.xcor"), fn("turtle.ycor"), fn("turtle.heading"),
+      fn("turtle.distance"), fn("turtle.towards"), fn("turtle.isdown"), fn("turtle.isvisible"), fn("turtle.Turtle"),
+    ]),
+    cat("screen", reg.def("screen.rectangle") ? [
+      secao("Jogo", "Game", "Juego"),
+      funcaoJogo(["carregar", "load", "cargar"], "()"),
+      funcaoJogo(["atualizar", "update", "actualizar"], "(dt)"),
+      funcaoJogo(["desenhar", "draw", "dibujar"], "()"),
+      funcaoJogo(["ao_apertar_tecla", "keypressed", "al_presionar_tecla"], L("(tecla)", "(key)", "(tecla)")),
+      funcaoJogo(["ao_clicar", "mousepressed", "al_hacer_clic"], "(x, y)"),
+      constante("screen.width"), constante("screen.height"),
+      secao("Formas", "Shapes", "Formas"),
+      fn("screen.rectangle"), fn("screen.circle"), fn("screen.ellipse"), fn("screen.triangle"),
+      fn("screen.line"), fn("screen.point"), fn("screen.arc"), fn("screen.polygon"),
+      fn("screen.text"), fn("screen.text_width"), fn("screen.pixels"),
+      secao("Cores", "Colors", "Colores"),
+      fn("screen.background"), fn("screen.color"), fn("screen.line_width"), fn("screen.clear"),
+      secao("Teclado e mouse", "Keyboard and mouse", "Teclado y ratón"),
+      blocoChamada(reg, "turtle.key_down", lang), blocoChamada(reg, "screen.mouse_x", lang), blocoChamada(reg, "screen.mouse_y", lang), blocoChamada(reg, "screen.mouse_down", lang),
+      secao("Colisão e distância", "Collision and distance", "Colisión y distancia"),
+      fn("screen.collide"), fn("screen.distance"),
+      secao("Mover e girar o desenho", "Move and rotate the drawing", "Mover y girar el dibujo"),
+      fn("screen.push"), fn("screen.translate"), fn("screen.rotate"), fn("screen.scale"), fn("screen.pop"),
+    ] : []),
+    cat("sound", [
+      secao("Tocar", "Play", "Tocar"),
+      fn("sound.note"), fn("sound.rest"), fn("sound.frequency"), fn("sound.effect"), fn("sound.say"),
+      secao("Ajustes", "Settings", "Ajustes"),
+      fn("sound.instrument"), fn("sound.volume"), fn("sound.stop"),
+    ]),
   ];
-  for (const k of ["turtle", "screen", "sound", "file", "other"]) if (prontas(k).length) categorias.push(cat(k, prontas(k)));
+  // Funções que não estão na lista acima (extensões de quem embute o PSEUDO) entram no fim da sua categoria.
+  const indice = new Map(categorias.map((c) => [c.categorystyle.slice(3), c]));
+  const outras: any[] = [];
+  for (const id of [...reg.globals.values()].flatMap((d) => (d.kind === "module" ? d.members.map((m) => m.id) : [d.id]))) {
+    if (usadas.has(id) || reg.def(id)?.kind !== "fn") continue;
+    let c = categoriaDe(id);
+    if (c === "math" || c === "text") c = "operators";
+    const b = blocoChamada(reg, id, lang);
+    if (!b) continue;
+    if (indice.has(c)) indice.get(c)!.contents.push(b);
+    else if (c !== "app") outras.push(b);
+  }
+  if (outras.length) categorias.push(cat("other", outras));
   categorias.push(...extras);
   categorias.push(cat("raw", [B("pz_raw", { fields: { CODIGO: "" } }), B("pz_rawexpr", { fields: { CODIGO: "" } }), B("pz_nota", { fields: { TEXTO: L("comentário", "comment", "comentario") } })]));
-  return { kind: "categoryToolbox", contents: filtrar(categorias.filter((c) => c.contents.length), ocultar) };
+  // categoria só com títulos de seção (ex.: sem a biblioteca) não aparece
+  const temBloco = (c: any) => c.contents.some((x: any) => x.kind === "block");
+  return { kind: "categoryToolbox", contents: filtrar(categorias.filter(temBloco), ocultar).filter(temBloco) };
 }
 
 // ------------------------------------------------------------
@@ -346,7 +443,8 @@ export function createBlocksEditor(parent: HTMLElement, o: BlocksEditorOptions =
     media: "data:,",
     zoom: { controls: false, wheel: true, startScale: estreito() ? 0.6 : 0.75, maxScale: 2, minScale: 0.3, scaleSpeed: 1.15, pinch: true },
     move: { scrollbars: true, drag: true, wheel: !toque },
-    grid: { spacing: 40, length: 2, colour: o.dark ? "#2a2f45" : "#e3e5ee", snap: false },
+    // sem grade no modo super otimizado (o padrão de pontos pesa em celulares fracos)
+    grid: leveAtivo() ? undefined : { spacing: 40, length: 2, colour: o.dark ? "#2a2f45" : "#e3e5ee", snap: false },
     oneBasedIndex: true,
     comments: false,
     maxTrashcanContents: 0,

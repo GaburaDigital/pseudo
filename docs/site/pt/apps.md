@@ -14,7 +14,7 @@ O [PSEUDO apps](@apps) é um criador de aplicativos no estilo do App Inventor. V
 3. **Tela atual**: um app pode ter várias telas. O **+** cria uma tela nova; a lixeira apaga a tela atual.
 4. **Desenho | Programa**: arrumar os componentes ou programar a tela.
 5. **Exemplos**: apps prontos para estudar: quiz, instrumentos musicais, calculadora, jogos no estilo Flappy Bird e dinossauro, controle de placa, medidor de barulho e GPS. Ao lado, **Recursos** guarda as imagens e os sons do app.
-6. **Projetos**: criar, abrir e importar projetos, e trocar o idioma do código.
+6. **Projetos**: criar, abrir e importar projetos, trocar o idioma do código, a **aparência** (Automático, Claro ou Escuro) e ligar o **modo super otimizado** para celulares mais fracos.
 7. **Exportar**: app em HTML, arquivo para IA ou o projeto.
 8. **Rodar**: testa o app no celular desenhado na tela.
 9. **Componentes**: toque num componente para colocá-lo na tela (no computador, também dá para arrastar).

@@ -33,6 +33,16 @@ Each session is about 50 minutes. Adjust to your class's pace.
 2. In the editor, choose the **Class** limit (*Aula*) in the settings button: an endless loop shows its error quickly, without freezing the device.
 3. Decide the code language. English prepares students for Luau and Roblox; Spanish and Portuguese help students who are just starting.
 
+## Weaker phones
+
+On some simpler phones, the screen may freeze, turn white or show a "static" band in the middle. For these devices there is the **super optimized mode**:
+
+- **Where to turn it on:** in the editor, under **Settings › Performance**; in PSEUDO apps, under **Projects**; in PSEUDO games, under **Options › Reading**. Turned on in one tool, it applies to all three on that device.
+- **What changes:** no animations, transitions, shadows or blurs; the block area has no dot grid and no selection glow; drawing screens are lighter and update at most 30 times per second. In the games, the music does not play (sound effects stay) and the level's code is saved on every change.
+- **Automatic suggestion:** when the device seems slow in the first seconds, PSEUDO asks whether to turn the mode on. It never turns it on by itself.
+
+Programs, levels and progress work the same in both modes.
+
 ## Facilitation tips
 
 - **Predict before running.** Ask the class what will happen. Then run and compare.

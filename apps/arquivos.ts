@@ -89,7 +89,7 @@ export function gerarHTML(p: Projeto, runtimeJS: string, bibliotecas: string[] =
 <meta name="theme-color" content="${esc(String(cor))}">
 <meta name="generator" content="PSEUDO apps ${PseudoAPI.VERSION}">
 <title>${esc(p.nome)}</title>
-<style>html,body{margin:0;height:100%;background:${esc(String(cor))}}#app{position:fixed;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}</style>
+<style>html,body{margin:0;height:100%;background:${esc(String(cor))}}#app{position:fixed!important;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}</style>
 </head>
 <body>
 <div id="app"></div>

@@ -1,6 +1,88 @@
 [
   {
-    "data": "2026-12-01", "tipo": "novo", "produto": "site",
+    "data": "2026-12-08",
+    "tipo": "novo",
+    "produto": "site",
+    "texto": {
+      "pt": "Modo super otimizado para celulares mais fracos, no editor, no apps e no games: sem animações, sombras e música, e telas mais leves. O PSEUDO sugere ligar quando o aparelho parece lento.",
+      "en": "Super optimized mode for weaker phones, in the editor, apps and games: no animations, shadows or music, and lighter screens. PSEUDO suggests turning it on when the device seems slow.",
+      "es": "Modo súper optimizado para celulares más débiles, en el editor, apps y games: sin animaciones, sombras ni música, y pantallas más livianas. PSEUDO sugiere activarlo cuando el dispositivo parece lento."
+    }
+  },
+  {
+    "data": "2026-12-08",
+    "tipo": "melhoria",
+    "produto": "editor",
+    "texto": {
+      "pt": "Caixa de blocos reorganizada: Operadores reúne Contas, Comparações, Lógica, Texto e Matemática em seções, Arquivos virou seção de Entrada e saída, e cada função tem o seu próprio bloco com frase.",
+      "en": "Reorganized block toolbox: Operators brings together Arithmetic, Comparisons, Logic, Text and Math in sections, Files became a section of Input & output, and every function has its own block with a sentence.",
+      "es": "Caja de bloques reorganizada: Operadores reúne Cuentas, Comparaciones, Lógica, Texto y Matemáticas en secciones, Archivos pasó a ser una sección de Entrada y salida, y cada función tiene su propio bloque con frase."
+    }
+  },
+  {
+    "data": "2026-12-08",
+    "tipo": "novo",
+    "produto": "docs",
+    "texto": {
+      "pt": "Referência com um exemplo para cada função: Tartaruga, Tela, Som, Arquivos, Matemática, Texto, Listas e Tempo e data.",
+      "en": "Reference with an example for every function: Turtle, Screen, Sound, Files, Math, Text, Lists, and Time and date.",
+      "es": "Referencia con un ejemplo para cada función: Tortuga, Pantalla, Sonido, Archivos, Matemáticas, Texto, Listas y Tiempo y fecha."
+    }
+  },
+  {
+    "data": "2026-12-08",
+    "tipo": "novo",
+    "produto": "linguagem",
+    "texto": {
+      "pt": "Funções novas: tempo.data_atual() e tempo.atual(\"ano\") para a data e a hora, e tela.colidiu(...) e tela.distancia(...) para jogos. Cada uma tem bloco próprio.",
+      "en": "New functions: time.current_date() and time.current(\"year\") for the date and time, and screen.collided(...) and screen.distance(...) for games. Each one has its own block.",
+      "es": "Funciones nuevas: tiempo.fecha_actual() y tiempo.actual(\"anio\") para la fecha y la hora, y pantalla.colisiono(...) y pantalla.distancia(...) para juegos. Cada una tiene su propio bloque."
+    }
+  },
+  {
+    "data": "2026-12-08",
+    "tipo": "melhoria",
+    "produto": "editor",
+    "texto": {
+      "pt": "Os números e textos dos blocos ficam no lugar quando um bloco redondo é solto em cima e voltam quando ele sai, como no Scratch. Velocidade e espessura da caneta agora são blocos de comando.",
+      "en": "Numbers and texts in blocks stay in place when a round block is dropped on them and come back when it is removed, as in Scratch. Speed and pen size are now command blocks.",
+      "es": "Los números y textos de los bloques se quedan en su lugar cuando se suelta un bloque redondo encima y vuelven cuando se quita, como en Scratch. Velocidad y grosor del lápiz ahora son bloques de comando."
+    }
+  },
+  {
+    "data": "2026-12-08",
+    "tipo": "novo",
+    "produto": "editor",
+    "texto": {
+      "pt": "O editor pede confirmação antes de trocar o programa (Novo, Exemplos e links da documentação), com a opção de salvar uma cópia. Editor e apps ganharam o modo claro e escuro.",
+      "en": "The editor asks for confirmation before replacing the program (New, Examples and links from the docs), with an option to save a copy. The editor and apps got light and dark mode.",
+      "es": "El editor pide confirmación antes de cambiar el programa (Nuevo, Ejemplos y enlaces de la documentación), con la opción de guardar una copia. El editor y apps tienen modo claro y oscuro."
+    }
+  },
+  {
+    "data": "2026-12-08",
+    "tipo": "correcao",
+    "produto": "apps",
+    "texto": {
+      "pt": "O app exportado em HTML abre com a tela certa, e o seletor de cor não fecha mais ao arrastar.",
+      "en": "Apps exported as HTML open with the right layout, and the color picker no longer closes while dragging.",
+      "es": "La app exportada en HTML abre con la pantalla correcta, y el selector de color ya no se cierra al arrastrar."
+    }
+  },
+  {
+    "data": "2026-12-08",
+    "tipo": "correcao",
+    "produto": "jogos",
+    "texto": {
+      "pt": "No games, o código da fase é salvo também quando a página fecha ou sai da tela.",
+      "en": "In the games, the level's code is also saved when the page closes or goes to the background.",
+      "es": "En los games, el código de la fase también se guarda cuando la página se cierra o pasa a segundo plano."
+    }
+  },
+  {
+    "data": "2026-12-01",
+    "tipo": "novo",
+    "produto": "site",
     "texto": {
       "pt": "Lançamento do site do PSEUDO: página principal, logo novo (a caixa vazia “imaginária”), documentação em português, inglês e espanhol, e o botão Instalar para usar tudo sem internet.",
       "en": "PSEUDO site launch: home page, new logo (the empty “imaginary” box), docs in Portuguese, English and Spanish, and the Install button to use everything offline.",
@@ -8,7 +90,9 @@
     }
   },
   {
-    "data": "2026-12-01", "tipo": "novo", "produto": "jogos",
+    "data": "2026-12-01",
+    "tipo": "novo",
+    "produto": "jogos",
     "texto": {
       "pt": "Os 6 PSEUDO games completos, com música própria, créditos animados (botão “Ver créditos” no Progresso), relatório em PDF e o botão “Salvar para jogar sem internet”.",
       "en": "All 6 PSEUDO games, with their own music, animated credits (“See credits” button in Progress), a PDF report and the “Save to play offline” button.",
@@ -16,7 +100,9 @@
     }
   },
   {
-    "data": "2026-12-01", "tipo": "correcao", "produto": "jogos",
+    "data": "2026-12-01",
+    "tipo": "correcao",
+    "produto": "jogos",
     "texto": {
       "pt": "As trilhas não tocam mais uma por cima da outra ao trocar de tela.",
       "en": "Music tracks no longer play on top of each other when you change screens.",
@@ -24,7 +110,9 @@
     }
   },
   {
-    "data": "2026-12-01", "tipo": "melhoria", "produto": "editor",
+    "data": "2026-12-01",
+    "tipo": "melhoria",
+    "produto": "editor",
     "texto": {
       "pt": "O editor e o PSEUDO apps ganharam o logo novo. Os exemplos da documentação abrem direto no editor (botão “Abrir no editor”).",
       "en": "The editor and PSEUDO apps got the new logo. Examples in the docs open straight in the editor (“Open in the editor” button).",
@@ -32,7 +120,9 @@
     }
   },
   {
-    "data": "2026-12-01", "tipo": "novo", "produto": "linguagem",
+    "data": "2026-12-01",
+    "tipo": "novo",
+    "produto": "linguagem",
     "texto": {
       "pt": "Situação no lançamento: linguagem PSEUDO 0.4.0 (português, inglês e espanhol, exporta Luau), editor com código e blocos, e o PSEUDO apps.",
       "en": "Status at launch: PSEUDO language 0.4.0 (Portuguese, English and Spanish, exports Luau), editor with code and blocks, and PSEUDO apps.",

@@ -6,6 +6,7 @@
 import { renderizar, ITENS_AUDIO } from "./motor-audio.js";
 import { estado } from "./estado.js";
 import { falando } from "./falas.js";
+import { leveAtivo, aoMudarLeve } from "../../../editor/leve.js";
 
 /** Propostas aprovadas na revisão de áudio (rodada 1 e 2). */
 export const APROVADOS: Record<string, number> = {
@@ -81,6 +82,8 @@ function desligar(f: { src: AudioBufferSourceNode; g: GainNode }, c: AudioContex
 /** Troca a trilha de fundo (null = silêncio), com transição suave de 0,8 s. */
 export async function trilha(id: string | null) {
   pedida = id;
+  // modo super otimizado: sem música (nem gera o som, que gasta memória e processador)
+  if (leveAtivo()) id = null;
   const c = contexto();
   if (!c || !mestre) return;
   if (atual?.id === id && !pausada) return;
@@ -126,7 +129,15 @@ export async function deixa(id: "mus_fase_completa" | "mus_jogo_completo" | "mus
   src.start();
 }
 /** Prepara um som antes de precisar dele (evita atraso na primeira vez). */
-export function preparar(...ids: string[]) { ids.forEach((id) => void buffer(id)); }
+export function preparar(...ids: string[]) { ids.forEach((id) => { if (!(leveAtivo() && id.endsWith("_loop"))) void buffer(id); }); }
+
+// Ao ligar o modo super otimizado, a música para e as trilhas geradas saem da memória;
+// ao desligar, a trilha do lugar atual volta.
+aoMudarLeve((ligado) => {
+  const lugar = pedida;
+  if (ligado) { void trilha(null); pedida = lugar; for (const k of [...cache.keys()]) if (/_loop|_base|_creditos/.test(k)) cache.delete(k); }
+  else if (lugar) void trilha(lugar);
+});
 
 /** Para os testes: assinatura numérica do som gerado (confere que é o mesmo da revisão). */
 export async function assinatura(id: string): Promise<number> {

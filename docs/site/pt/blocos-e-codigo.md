@@ -21,6 +21,21 @@ fim
 
 Toque em **Ver em blocos** neste exemplo para comparar.
 
+## Números e textos dentro dos blocos
+
+Os espaços brancos dos blocos (onde vai um número ou um texto) funcionam como no Scratch:
+
+- Toque no espaço para digitar outro valor.
+- Solte uma variável ou outro bloco redondo **em cima** do espaço: o valor fica guardado por baixo, sem sair do bloco.
+- Tire o bloco de cima e o valor antigo volta. O espaço nunca fica vazio.
+
+```pseudo
+local raio = 5
+escreva(raio * 2)
+```
+
+Em **Ver em blocos**, o `2` é um espaço branco e o `raio` é um bloco solto em cima de outro espaço.
+
 ## As cores dos blocos
 
 As cores seguem as do Scratch 3, para quem já conhece se sentir em casa:
@@ -29,13 +44,23 @@ As cores seguem as do Scratch 3, para quem já conhece se sentir em casa:
 | --- | --- | --- |
 | Amarelo | Eventos | `quando inicio faca`, `quando tecla(...)` |
 | Laranja-claro | Controle | `repita`, `se`, `espere` |
-| Verde | Operadores, Matemática e Texto | contas, comparações, `e`, `ou`, juntar textos |
+| Verde | Operadores | seções Contas, Comparações, Lógica, Texto e Matemática |
 | Laranja | Variáveis | criar e mudar variáveis |
 | Laranja-avermelhado | Listas e tabelas | criar listas, pôr e tirar itens |
 | Rosa | Funções | criar e chamar funções |
-| Roxo | Entrada e saída | `escreva`, `pergunte` |
-| Azul-claro | Sensores e tempo | cronômetro, tecla apertada |
+| Roxo | Entrada e saída | `escreva`, `pergunte` e a seção Arquivos |
+| Azul-claro | Sensores e tempo | tecla apertada, mouse, cronômetro, data e hora |
 | Verde-água, azul e lilás | Tartaruga, Tela e Som | desenhar, animar, tocar notas |
+
+## Blocos de comando e blocos redondos
+
+- **Blocos de comando** (com encaixe em cima e embaixo) fazem alguma coisa: `avance ( ) passos`, `escreva ( ) no arquivo ( )`.
+- **Blocos redondos** (repórteres) devolvem um valor e entram dentro de outros blocos: `posição x`, `conteúdo do arquivo ( )`.
+- **Blocos hexagonais** devolvem `verdadeiro` ou `falso` e entram em `se` e `enquanto`: `arquivo ( ) existe?`.
+
+Algumas funções têm os dois jeitos. `velocidade(5)` muda a velocidade (comando, é o que aparece na caixa de blocos) e `velocidade()` lê a velocidade (redondo). Ao converter o texto para blocos, o PSEUDO escolhe o bloco certo para cada uso.
+
+Cada função tem um exemplo na referência: [Tartaruga](ref-tartaruga), [Tela](ref-tela), [Som](ref-som), [Arquivos](ref-arquivos), [Matemática](ref-matematica), [Texto](ref-texto), [Listas](ref-listas) e [Tempo e data](ref-tempo).
 
 ## Quando usar cada um
 

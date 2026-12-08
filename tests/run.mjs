@@ -282,3 +282,29 @@ test("nomes de teclas em textos são traduzidos junto com o programa", () => {
   assert.match(en, /"cimas"/);
   assert.match(Pseudo.toLuau(src).value, /tecla == "up"/);
 });
+
+test("data atual: tabela no idioma do programa, atual(...) e tradução dos campos", () => {
+  const out = [];
+  const vm = Pseudo.create({ host: { print: (t) => out.push(t) } });
+  vm.load("local d = tempo.data_atual()\nescreva(d.ano == tempo.atual(\"ano\"), d.mes >= 1, d.dia_semana <= 7, tempo.atual(\"Mês\") == d.mes)");
+  vm.start(); vm.step();
+  assert.deepEqual(out, ["true\ttrue\ttrue\ttrue"]);
+  const src = "--!idioma pt\nlocal d = tempo.data_atual()\nescreva(d.ano, d.hora, tempo.atual(\"minuto\"), tempo.data_atual().dia)\nlocal p = {ano = 1}\nescreva(p.ano)";
+  const en = Pseudo.translate(src, "en").value;
+  assert.match(en, /d\.year, d\.hour, time\.current\("minute"\), time\.current_date\(\)\.day/);
+  assert.match(en, /print\(p\.ano\)/);
+  const es = Pseudo.translate(en, "es").value;
+  assert.match(es, /d\.anio, d\.hora, tiempo\.actual\("minuto"\)/);
+  const lu = Pseudo.toLuau(src).value;
+  assert.match(lu, /d\.year/);
+  assert.match(lu, /Pseudo\.current\("minute"\)/);
+  const outEn = [];
+  const vm2 = Pseudo.create({ host: { print: (t) => outEn.push(t) } });
+  vm2.load(en); vm2.start(); vm2.step();
+  assert.equal(outEn.length, 2);
+  const outErr = [];
+  const vm3 = Pseudo.create({ host: { print: (t) => outErr.push(t) } });
+  vm3.load("escreva(tempo.atual(\"semana\"))");
+  vm3.start(); vm3.step();
+  assert.equal(outErr.length, 0);
+});

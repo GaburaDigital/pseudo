@@ -4,8 +4,9 @@
 
 import * as Blockly from "blockly/core";
 import { FieldMultilineInput } from "@blockly/field-multilineinput";
-import { KEYWORDS, CONTEXTUAL, type Lang } from "../../src/lexicon.js";
+import { KEYWORDS, CONTEXTUAL, DATE_FIELDS, type Lang } from "../../src/lexicon.js";
 import type { Registry } from "../../src/registry.js";
+import { fraseDe, encaixes, MATEMATICA_MENU, DE } from "./paleta.js";
 
 // ------------------------------------------------------------
 // Idioma e registro atuais (os blocos leem isto ao serem criados)
@@ -82,7 +83,7 @@ export function criarTema(escuro: boolean): Blockly.Theme {
 export function categoriaDe(id: string | undefined): string {
   if (!id) return "functions";
   const [mod] = id.split(".");
-  if (id === "print" || id === "ask") return "io";
+  if (id === "print" || id === "ask" || id.startsWith("file.")) return "io";
   if (["wait", "stop_all", "stop_script", "create_clone", "delete_clone", "pcall", "error", "assert"].includes(id)) return "control";
   if (["broadcast", "broadcast_and_wait"].includes(id)) return "events";
   if (["tonumber", "tostring", "typeof"].includes(id)) return "operators";
@@ -92,8 +93,8 @@ export function categoriaDe(id: string | undefined): string {
   if (extDef?.categoria) return extDef.categoria;
   const ext = extDef?.id;
   // "app": funções de telas dos apps, que já aparecem na categoria Componentes
-  if (ext) return ({ turtle: "turtle", screenlib: "screen", soundlib: "sound", filelib: "file", app: "app" } as Record<string, string>)[ext] ?? "other";
-  const m: Record<string, string> = { math: "math", string: "text", table: "lists", time: "sensing", turtle: "turtle", screen: "screen", sound: "sound", file: "file" };
+  if (ext) return ({ turtle: "turtle", screenlib: "screen", soundlib: "sound", filelib: "io", app: "app" } as Record<string, string>)[ext] ?? "other";
+  const m: Record<string, string> = { math: "math", string: "text", table: "lists", time: "sensing", turtle: "turtle", screen: "screen", sound: "sound", file: "io" };
   return m[mod] ?? "other";
 }
 
@@ -153,6 +154,13 @@ class VerificadorPseudo extends Blockly.ConnectionChecker {
   }
 }
 export const VERIFICADOR = "pz_verificador";
+
+/** Nomes das partes da data no menu do bloco "atual". */
+const PARTES_DATA: Record<string, Record<Lang, string>> = {
+  year: { pt: "ano", en: "year", es: "año" }, month: { pt: "mês", en: "month", es: "mes" }, day: { pt: "dia", en: "day", es: "día" },
+  hour: { pt: "hora", en: "hour", es: "hora" }, minute: { pt: "minuto", en: "minute", es: "minuto" }, second: { pt: "segundo", en: "second", es: "segundo" },
+  weekday: { pt: "dia da semana", en: "day of week", es: "día de la semana" },
+};
 
 export function registrarBlocos() {
   if (B.pz_local) return;
@@ -511,34 +519,37 @@ export function registrarBlocos() {
       const def: any = this.pronto && reg ? reg.def(this.pronto) : undefined;
       this.setStyle("pz_" + (this.pronto ? categoriaDe(this.pronto) : "functions"));
       const nome = def ? nomeCompleto(this.pronto) : this.fn;
-      const modelo: string | undefined = def?.block?.[ATUAL.lang] ?? modeloDe(this.pronto);
-      if (def && modelo && this.n === (modelo.match(/\{\d\}/g) || []).length) {
+      const modelo = def ? modeloDe(this.pronto, this.n) : undefined;
+      if (def && modelo !== undefined) {
         // texto do bloco no estilo do Scratch: "mover {0} passos"
-        const partes = modelo.split(/(\{\d\})/);
-        let rotulo = "";
-        for (const p of partes) {
-          const m = /^\{(\d)\}$/.exec(p);
-          if (m) {
-            const inp = this.appendValueInput("A" + m[1]);
-            if (rotulo) inp.appendField(rotulo);
-            rotulo = "";
-          } else rotulo += p.trim() ? (rotulo ? " " : "") + p.trim() : "";
-        }
-        if (rotulo) this.appendDummyInput("FIM").appendField(rotulo);
+        // "\n" na frase quebra o bloco em duas linhas (frases longas, como a do "colidiu")
+        const linhas = modelo.split("\n");
+        linhas.forEach((linha, k) => {
+          let rotulo = "";
+          for (const p of linha.split(/(\{\d\})/)) {
+            const m = /^\{(\d)\}$/.exec(p);
+            if (m) {
+              const inp = this.appendValueInput("A" + m[1]);
+              if (rotulo) inp.appendField(rotulo);
+              rotulo = "";
+            } else rotulo += p.trim() ? (rotulo ? " " : "") + p.trim() : "";
+          }
+          if (k < linhas.length - 1) { const fim = this.appendEndRowInput("LINHA" + k); if (rotulo) fim.appendField(rotulo); }
+          else if (rotulo) this.appendDummyInput("FIM").appendField(rotulo);
+        });
         return;
       }
       const cab = this.appendDummyInput("CAB");
-      if (def) {
-        // funções do mesmo módulo com o mesmo jeito de chamar ficam num só bloco com lista (como no Scratch)
-        const irmas = this.n >= 0 ? funcoesIrmas(this.pronto, this.n) : [];
-        if (irmas.length > 1) {
-          const mod = this.pronto.slice(0, this.pronto.indexOf("."));
-          cab.appendField((ATUAL.reg!.def(mod) as any).names[ATUAL.lang] + ".");
-          const lista = new Blockly.FieldDropdown(irmas as any, (v: string) => { if (v) this.pronto = v; return v; });
-          lista.setValue(this.pronto);
-          cab.appendField(lista, "FN_ID");
-        } else cab.appendField(nome);
+      if (def && this.n === 1 && MATEMATICA_MENU.includes(this.pronto)) {
+        // como no Scratch: [arredonde ▾] de ( )
+        const opcoes = MATEMATICA_MENU.filter((m) => reg!.def(m)).map((m) => [(reg!.def(m) as any).names[ATUAL.lang], m]);
+        const lista = new Blockly.FieldDropdown(opcoes as any, (v: string) => { if (v) this.pronto = v; return v; });
+        lista.setValue(this.pronto);
+        cab.appendField(lista, "FN_ID");
+        this.appendValueInput("A0").appendField(DE[ATUAL.lang]);
+        return;
       }
+      if (def) cab.appendField(nome);
       else cab.appendField(texto(this.fn || "funcao"), "FN");
       cab.appendField("(");
       for (let i = 0; i < this.n; i++) {
@@ -561,6 +572,15 @@ export function registrarBlocos() {
     saveExtraState(this: Def) { this.guardarFn(); return { fn: this.fn, id: this.pronto, n: this.n }; },
     loadExtraState(this: Def, s: any) { this.fn = s?.fn ?? ""; this.pronto = s?.id ?? ""; this.n = s?.n ?? 0; this.montar(); },
   });
+  // "[ano ▾] atual": tempo.atual("ano"), como o "atual (ano)" do Scratch
+  B.pz_atual = {
+    init(this: Def) {
+      const lista = new Blockly.FieldDropdown(() => Object.keys(DATE_FIELDS).map((k) => [PARTES_DATA[k][ATUAL.lang], k]) as any);
+      if (ATUAL.lang === "en") this.appendDummyInput().appendField("current").appendField(lista, "PARTE");
+      else this.appendDummyInput().appendField(lista, "PARTE").appendField(ATUAL.lang === "pt" ? "atual" : "actual");
+      expr(this, "sensing");
+    },
+  };
   B.pz_call = chamada(false);
   B.pz_callS = chamada(true);
 
@@ -746,44 +766,19 @@ export function eventoComArg(id: string): boolean {
 /** Ligado enquanto os blocos são carregados de um estado salvo (validadores não mexem no formato). */
 export const CARREGANDO = { ativo: false };
 
-/** Textos de bloco no estilo do Scratch para as funções da tartaruga (as outras vêm do registro). */
-const M3 = (pt: string, en: string, es: string): Record<Lang, string> => ({ pt, en, es });
-export const MODELOS: Record<string, Record<Lang, string>> = {
-  forward: M3("avance {0} passos", "forward {0} steps", "avanzar {0} pasos"),
-  back: M3("recue {0} passos", "back {0} steps", "retroceder {0} pasos"),
-  right: M3("gire {0} graus à direita", "turn right {0} degrees", "girar {0} grados a la derecha"),
-  left: M3("gire {0} graus à esquerda", "turn left {0} degrees", "girar {0} grados a la izquierda"),
-  goto: M3("vá para x: {0} y: {1}", "go to x: {0} y: {1}", "ir a x: {0} y: {1}"),
-  setx: M3("mude x para {0}", "set x to {0}", "cambiar x a {0}"),
-  sety: M3("mude y para {0}", "set y to {0}", "cambiar y a {0}"),
-  setheading: M3("aponte para {0} graus", "point in direction {0}", "apuntar a {0} grados"),
-  home: M3("volte à origem", "go home", "volver al origen"),
-  circle: M3("círculo de raio {0}", "circle radius {0}", "círculo de radio {0}"),
-  dot: M3("ponto de tamanho {0}", "dot size {0}", "punto de tamaño {0}"),
-  stamp: M3("carimbe", "stamp", "sellar"),
-  speed: M3("velocidade {0}", "speed {0}", "velocidad {0}"),
-  pensize: M3("espessura da caneta {0}", "pen size {0}", "grosor del lápiz {0}"),
-  pencolor: M3("cor da caneta {0}", "pen color {0}", "color del lápiz {0}"),
-  fillcolor: M3("cor de preenchimento {0}", "fill color {0}", "color de relleno {0}"),
-  begin_fill: M3("comece a preencher", "begin fill", "comenzar relleno"),
-  end_fill: M3("termine de preencher", "end fill", "terminar relleno"),
-  penup: M3("levante a caneta", "pen up", "levantar lápiz"),
-  pendown: M3("abaixe a caneta", "pen down", "bajar lápiz"),
-  hideturtle: M3("esconda a tartaruga", "hide turtle", "esconder tortuga"),
-  showturtle: M3("mostre a tartaruga", "show turtle", "mostrar tortuga"),
-  write: M3("escreva na tela {0}", "write {0}", "escribir en pantalla {0}"),
-  xcor: M3("posição x", "x position", "posición x"),
-  ycor: M3("posição y", "y position", "posición y"),
-  heading: M3("direção", "direction", "dirección"),
-  clear: M3("limpe o desenho", "clear drawing", "limpiar dibujo"),
-  bgcolor: M3("cor do fundo {0}", "background color {0}", "color de fondo {0}"),
-  key_down: M3("tecla {0} pressionada?", "key {0} pressed?", "¿tecla {0} presionada?"),
-};
+export { MODELOS } from "./paleta.js";
 
-/** Texto de bloco de uma função: do registro ou da tabela acima (funções da tartaruga). */
-export function modeloDe(id: string): string | undefined {
+/**
+ * Texto de bloco de uma função com n encaixes: da tabela de frases (paleta.ts)
+ * ou do registro (funções de extensões). Sem n: a primeira frase.
+ */
+export function modeloDe(id: string, n?: number): string | undefined {
+  const f = fraseDe(id, ATUAL.lang, n);
+  if (f !== undefined) return f;
   const def: any = ATUAL.reg?.def(id);
-  return def?.block?.[ATUAL.lang] ?? (id.startsWith("turtle.") ? MODELOS[id.slice(7)]?.[ATUAL.lang] : undefined);
+  const b: string | undefined = def?.block?.[ATUAL.lang];
+  if (b === undefined) return undefined;
+  return n === undefined || encaixes(b) === n ? b : undefined;
 }
 
 // ------------------------------------------------------------

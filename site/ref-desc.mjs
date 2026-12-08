@@ -72,6 +72,8 @@ const en = {
   "time.now": "Seconds since the program started.",
   "time.timer": "Seconds since the last `reset_timer`.",
   "time.reset_timer": "Resets the timer.",
+  "time.date": "Table with the device's date and time: `year`, `month`, `day`, `hour`, `minute`, `second` and `weekday` (1 = Sunday).",
+  "time.current": "One part of today's date: `\"year\"`, `\"month\"`, `\"day\"`, `\"hour\"`, `\"minute\"`, `\"second\"` or `\"weekday\"`.",
   "turtle.forward": "Walks forward; draws if the pen is down.",
   "turtle.back": "Walks backward.",
   "turtle.right": "Turns right (clockwise).",
@@ -133,6 +135,8 @@ const en = {
   "screen.mouse_x": "x position of the mouse or finger.",
   "screen.mouse_y": "y position of the mouse or finger.",
   "screen.mouse_down": "`true` while the mouse button or finger is pressed.",
+  "screen.collide": "`true` if the two rectangles touch. Use it to know whether the player hit an obstacle.",
+  "screen.distance": "Distance between two points. Use it to know whether two balls touch.",
   "screen.width": "Screen width: 480.",
   "screen.height": "Screen height: 360.",
   "sound.note": "Plays a note and waits: \"do\", \"re#\", \"sol5\" or a number (60 = middle C).",
@@ -221,6 +225,8 @@ const es = {
   "time.now": "Segundos desde que empezó el programa.",
   "time.timer": "Segundos desde el último `reiniciar_cronometro`.",
   "time.reset_timer": "Pone el cronómetro en cero.",
+  "time.date": "Tabla con la fecha y la hora del dispositivo: `anio`, `mes`, `dia`, `hora`, `minuto`, `segundo` y `dia_semana` (1 = domingo).",
+  "time.current": "Una parte de la fecha de hoy: `\"anio\"`, `\"mes\"`, `\"dia\"`, `\"hora\"`, `\"minuto\"`, `\"segundo\"` o `\"dia_semana\"`.",
   "turtle.forward": "Camina hacia adelante; dibuja si el lápiz está abajo.",
   "turtle.back": "Camina hacia atrás.",
   "turtle.right": "Gira a la derecha (sentido horario).",
@@ -282,6 +288,8 @@ const es = {
   "screen.mouse_x": "Posición x del ratón o del dedo.",
   "screen.mouse_y": "Posición y del ratón o del dedo.",
   "screen.mouse_down": "`verdadero` mientras el ratón o el dedo está presionado.",
+  "screen.collide": "`verdadero` si los dos rectángulos se tocan. Sirve para saber si el jugador chocó con un obstáculo.",
+  "screen.distance": "Distancia entre dos puntos. Sirve para saber si dos pelotas se tocan.",
   "screen.width": "Ancho de la pantalla: 480.",
   "screen.height": "Alto de la pantalla: 360.",
   "sound.note": "Toca una nota y espera: \"do\", \"re#\", \"sol5\" o un número (60 = do central).",
@@ -363,6 +371,6 @@ export const DESC_REF = { en, es };
 
 // Nomes de parâmetros (a assinatura em português vem da ajuda do editor)
 export const PARAMS_REF = {
-  en: { valor: "value", "...": "...", pergunta: "question", texto: "text", mensagem: "message", condicao: "condition", tabela: "table", lista: "list", chave: "key", funcao: "function", segundos: "seconds", alvo: "target", angulo: "angle", graus: "degrees", radianos: "radians", inicio: "start", fim: "end", busca: "search", de: "from", para: "to", separador: "separator", modelo: "template", codigo: "code", posicao: "position", comparar: "compare", passos: "steps", raio: "radius", extensao: "extent", tamanho: "size", cor: "color", caneta: "pen", preenchimento: "fill", nome: "name", alinhamento: "align", largura: "width", altura: "height", preenchido: "filled", raio_x: "radius_x", raio_y: "radius_y", "{x1": "{x1", "...}": "...}", desenho: "drawing", paleta: "palette", nota: "note", duracao: "duration", "0 a 100": "0 to 100" },
-  es: { valor: "valor", "...": "...", pergunta: "pregunta", texto: "texto", mensagem: "mensaje", condicao: "condicion", tabela: "tabla", lista: "lista", chave: "clave", funcao: "funcion", segundos: "segundos", alvo: "objetivo", angulo: "angulo", graus: "grados", radianos: "radianes", inicio: "inicio", fim: "fin", busca: "busqueda", de: "de", para: "a", separador: "separador", modelo: "modelo", codigo: "codigo", posicao: "posicion", comparar: "comparar", passos: "pasos", raio: "radio", extensao: "extension", tamanho: "tamano", cor: "color", caneta: "lapiz", preenchimento: "relleno", nome: "nombre", alinhamento: "alineacion", largura: "ancho", altura: "alto", preenchido: "relleno", raio_x: "radio_x", raio_y: "radio_y", desenho: "dibujo", paleta: "paleta", nota: "nota", duracao: "duracion", "0 a 100": "0 a 100" },
+  en: { valor: "value", "...": "...", pergunta: "question", texto: "text", mensagem: "message", condicao: "condition", tabela: "table", lista: "list", chave: "key", funcao: "function", segundos: "seconds", alvo: "target", angulo: "angle", graus: "degrees", radianos: "radians", inicio: "start", fim: "end", busca: "search", de: "from", para: "to", separador: "separator", modelo: "template", codigo: "code", posicao: "position", comparar: "compare", passos: "steps", raio: "radius", extensao: "extent", tamanho: "size", cor: "color", caneta: "pen", preenchimento: "fill", nome: "name", alinhamento: "align", largura: "width", altura: "height", preenchido: "filled", raio_x: "radius_x", raio_y: "radius_y", "{x1": "{x1", "...}": "...}", desenho: "drawing", paleta: "palette", nota: "note", duracao: "duration", "0 a 100": "0 to 100", parte: "part", x1: "x1", y1: "y1", x2: "x2", y2: "y2", largura1: "width1", altura1: "height1", largura2: "width2", altura2: "height2" },
+  es: { valor: "valor", "...": "...", pergunta: "pregunta", texto: "texto", mensagem: "mensaje", condicao: "condicion", tabela: "tabla", lista: "lista", chave: "clave", funcao: "funcion", segundos: "segundos", alvo: "objetivo", angulo: "angulo", graus: "grados", radianos: "radianes", inicio: "inicio", fim: "fin", busca: "busqueda", de: "de", para: "a", separador: "separador", modelo: "modelo", codigo: "codigo", posicao: "posicion", comparar: "comparar", passos: "pasos", raio: "radio", extensao: "extension", tamanho: "tamano", cor: "color", caneta: "lapiz", preenchimento: "relleno", nome: "nombre", alinhamento: "alineacion", largura: "ancho", altura: "alto", preenchido: "relleno", raio_x: "radio_x", raio_y: "radio_y", desenho: "dibujo", paleta: "paleta", nota: "nota", duracao: "duracion", "0 a 100": "0 a 100", parte: "parte", x1: "x1", y1: "y1", x2: "x2", y2: "y2", largura1: "ancho1", altura1: "alto1", largura2: "ancho2", altura2: "alto2" },
 };

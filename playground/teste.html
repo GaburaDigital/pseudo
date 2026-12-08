@@ -14,12 +14,11 @@
     --err-bg: #fff4f0; --err-line: #f1b7a6; --ok: #2b8a3e; --tip-bg: #eef7ee; --tip-line: #b6dcb6;
     --radius: 12px; --mono: ui-monospace, "SF Mono", "Cascadia Code", "Roboto Mono", Consolas, monospace;
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
+  /* Modo escuro: escolhido em Configurações (Automático segue o sistema). */
+  :root[data-tema="escuro"] {
       --bg: #12141c; --panel: #1b1e29; --ink: #e8eaf2; --muted: #9aa0b5; --line: #2c3040;
       --accent: #8a98ff; --accent-ink: #10121a; --run: #51cf66; --stop: #ff6b6b; --code-bg: #161925;
       --err-bg: #2a1d1b; --err-line: #6b3b30; --ok: #51cf66; --tip-bg: #18261b; --tip-line: #2f5236;
-    }
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
@@ -163,6 +162,11 @@
   .ex-item b { font-size: 15px; }
   .ex-item span { font-size: 13px; color: var(--muted); }
   .ex-item i { font-style: normal; font-size: 11px; font-weight: 700; color: var(--accent); }
+  .confirma { max-width: 480px; }
+  .confirma-bts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .btn.perigo { color: var(--stop); border-color: var(--stop); font-weight: 700; }
+  .tema-opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .tema-opts .opt { margin: 0; }
   .opt { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 8px 0; cursor: pointer; }
   .opt input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); flex: none; }
   .opt b { display: block; }
@@ -338,11 +342,32 @@
   <div class="sheet-box">
     <div class="sheet-head"><h2 id="tConfig">Configurações</h2><button class="btn small" data-fechar>Fechar</button></div>
     <div class="sheet-body">
+      <h3>Aparência</h3>
+      <div class="tema-opts" role="radiogroup" aria-label="Aparência">
+        <label class="opt"><input type="radio" name="tema" value="auto"><div><b>Automático</b><span>Igual ao aparelho</span></div></label>
+        <label class="opt"><input type="radio" name="tema" value="claro"><div><b>Claro</b><span>Fundo branco</span></div></label>
+        <label class="opt"><input type="radio" name="tema" value="escuro"><div><b>Escuro</b><span>Fundo escuro</span></div></label>
+      </div>
+      <h3>Desempenho</h3>
+      <label class="opt"><input type="checkbox" id="optLeve"><div><b>Modo super otimizado</b><span>Para celulares mais fracos ou que travam: tira animações, sombras e a grade dos blocos, e desenha a Tela mais leve. Vale também para o PSEUDO apps e o PSEUDO games neste aparelho.</span></div></label>
       <h3>Limites de segurança</h3>
       <p style="margin:0;font-size:14px;color:var(--muted)">Protegem o aparelho de travar quando um programa entra num laço sem fim ou cria coisas demais. Quando um limite é passado, o programa para com uma explicação.</p>
       <label class="opt"><input type="radio" name="limite" value="aula"><div><b>Aula</b><span>Para turmas iniciantes: pausa laços que dão mais de 100 mil voltas sem <code>espere</code>, recursão acima de 100 chamadas e listas acima de 10 mil itens. O erro aparece rápido.</span></div></label>
       <label class="opt"><input type="radio" name="limite" value="padrao"><div><b>Padrão</b><span>O normal: 1 milhão de voltas sem <code>espere</code>, 200 chamadas seguidas e 100 mil itens por lista.</span></div></label>
       <label class="opt"><input type="radio" name="limite" value="livre"><div><b>Livre</b><span>Para programas pesados: laços sem pausa automática (só o botão Parar), 1.000 chamadas e 1 milhão de itens. No celular pode esquentar e gastar bateria.</span></div></label>
+    </div>
+  </div>
+</div>
+<div class="sheet" id="dlgConfirma" role="alertdialog" aria-modal="true" aria-labelledby="tConfirma" aria-describedby="dConfirma" hidden>
+  <div class="sheet-box confirma">
+    <div class="sheet-head"><h2 id="tConfirma">Começar um programa novo?</h2></div>
+    <div class="sheet-body">
+      <p id="dConfirma" style="margin:0">O programa que está no editor vai ser trocado. Se quiser guardar, baixe uma cópia antes.</p>
+      <div class="confirma-bts">
+        <button class="btn" id="cfCopia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Salvar uma cópia antes</span></button>
+        <button class="btn perigo" id="cfSim">Sim, trocar</button>
+        <button class="btn" id="cfNao" data-fechar>Cancelar</button>
+      </div>
     </div>
   </div>
 </div>
@@ -472,7 +497,7 @@ fim
       const b = document.createElement("button"); b.type = "button"; b.className = "ex-item";
       b.append(Object.assign(document.createElement("b"), { textContent: nome }), Object.assign(document.createElement("span"), { textContent: desc }));
       if (idioma) b.append(Object.assign(document.createElement("i"), { textContent: "em " + idioma }));
-      b.onclick = () => { abrirExemplo(EXEMPLOS[chave]); fechar($("dlgExemplos")); };
+      b.onclick = () => { fechar($("dlgExemplos")); confirmarTroca("Abrir o exemplo " + nome + "?", () => abrirExemplo(EXEMPLOS[chave]), EXEMPLOS[chave]); };
       grade.appendChild(b);
     }
     lista.appendChild(grade);
@@ -541,7 +566,7 @@ escreva("Olá, mundo!")
     if (blocos) return blocos;
     carregarBlocos();
     blocos = window.PseudoBlocos.createBlocksEditor($("blocosArea"), {
-      lang: $("idioma").value, extensions: EXT, dark: escuro.matches,
+      lang: $("idioma").value, extensions: EXT, dark: escuroAtivo(),
       onChange: () => { checar(); try { localStorage.setItem(SAVE, codigo.value); } catch (e) {} },
     });
     $("bDesfaz").onclick = () => blocos.undo();
@@ -551,9 +576,28 @@ escreva("Olá, mundo!")
     $("bCentro").onclick = () => blocos.center();
     return blocos;
   }
-  const escuro = matchMedia("(prefers-color-scheme: dark)");
-  const escuroAtivo = () => escuro.matches;
-  escuro.addEventListener("change", () => blocos && blocos.setDark(escuro.matches));
+  // Modo super otimizado (Configurações › Desempenho), guardado neste aparelho
+  E.iniciarLeve();
+  $("optLeve").checked = E.leveAtivo();
+  $("optLeve").onchange = () => {
+    E.definirLeve($("optLeve").checked);
+    toast($("optLeve").checked ? "Modo super otimizado ligado. A área de blocos fica sem grade na próxima vez que abrir." : "Modo super otimizado desligado.");
+  };
+  E.aoMudarLeve(() => { $("optLeve").checked = E.leveAtivo(); libs.resize(); });
+
+  // Aparência (Configurações): Automático, Claro ou Escuro, guardada neste aparelho
+  const TEMA = window.PseudoTema;
+  const escuroAtivo = () => (TEMA ? TEMA.escuro() : matchMedia("(prefers-color-scheme: dark)").matches);
+  if (TEMA) {
+    for (const r of document.querySelectorAll('input[name="tema"]')) {
+      r.checked = r.value === TEMA.pref();
+      r.onchange = () => TEMA.mudar(r.value);
+    }
+    TEMA.aoMudar((e) => {
+      if (blocos) blocos.setDark(e);
+      for (const r of document.querySelectorAll('input[name="tema"]')) r.checked = r.value === TEMA.pref();
+    });
+  }
   function mudarModo(m, avisar) {
     if (m === modo) return;
     if (m === "blocos") {
@@ -761,6 +805,8 @@ escreva("Olá, mundo!")
     last = performance.now();
     const loop = (t) => {
       if (!vm) return;
+      // modo super otimizado: no máximo ~30 quadros por segundo
+      if (E.pularQuadro(t, last)) { raf = requestAnimationFrame(loop); return; }
       const dt = Math.min(0.1, (t - last) / 1000);
       last = t;
       libs.tick(vm, dt); // animações + carregar/atualizar/desenhar + quadro
@@ -865,9 +911,37 @@ escreva("Olá, mundo!")
     mostrarMobile("codigo");
     toast("Exemplo aberto. Para voltar ao seu código, use Desfazer (Ctrl+Z).");
   }
+  // Antes de trocar o programa (Novo, Exemplos, link da documentação), confirma:
+  // em aula, alunos perdiam o projeto com um toque sem querer.
+  const SO_DIRETIVA = /^\s*(--!(idioma|language)\s+\w+)?\s*$/;
+  function baixarCopia() {
+    const l = $("idioma").value;
+    const nome = ({ pt: "meu-programa", en: "my-program", es: "mi-programa" })[l] + ".txt";
+    const url = URL.createObjectURL(new Blob([codigoAtual()], { type: "text/plain;charset=utf-8" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: nome });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  function codigoAtual() {
+    if (modo === "blocos" && blocos) { const r = blocos.getCode(); if (r && r.code) return r.code; }
+    return codigo.value;
+  }
+  function confirmarTroca(titulo, acao, novo) {
+    const atual = codigoAtual();
+    // nada a perder: editor vazio, o programa inicial ou o mesmo código que vai abrir
+    if (SO_DIRETIVA.test(atual) || atual.trim() === INICIAL.trim() || (novo !== undefined && atual.trim() === novo.trim())) { acao(); return; }
+    const d = $("dlgConfirma");
+    $("tConfirma").textContent = titulo;
+    const feito = () => { fechar(d); acao(); };
+    $("cfSim").onclick = feito;
+    $("cfCopia").onclick = () => { baixarCopia(); toast("Cópia salva nos downloads."); feito(); };
+    abrir(d);
+    $("cfNao").focus();
+  }
   $("btnExemplos").onclick = () => abrir($("dlgExemplos"));
   $("btnConfig").onclick = () => abrir($("dlgConfig"));
-  $("btnNovo").onclick = () => {
+  $("btnNovo").onclick = () => confirmarTroca("Começar um programa novo?", novoPrograma);
+  function novoPrograma() {
     parar(true);
     const l = $("idioma").value;
     codigo.value = ({ pt: "--!idioma pt", en: "--!language en", es: "--!idioma es" })[l] + "\n\n";
@@ -876,7 +950,7 @@ escreva("Olá, mundo!")
     mostrarMobile("codigo");
     saida.textContent = "";
     toast("Programa novo. Para voltar ao anterior, use Desfazer (Ctrl+Z).");
-  };
+  }
   $("idioma").onchange = () => {
     const to = $("idioma").value;
     const atual = codigo.value;
@@ -894,7 +968,8 @@ escreva("Olá, mundo!")
     try {
       const b64 = mCod[1].replace(/-/g, "+").replace(/_/g, "/");
       const bytes = Uint8Array.from(atob(b64 + "===".slice((b64.length + 3) % 4)), (c) => c.charCodeAt(0));
-      abrirExemplo(new TextDecoder().decode(bytes));
+      const doLink = new TextDecoder().decode(bytes);
+      confirmarTroca("Abrir o código da documentação?", () => abrirExemplo(doLink), doLink);
     } catch (e) { /* link quebrado: abre o editor normalmente */ }
     history.replaceState(null, "", location.pathname + location.search);
   }

@@ -10,10 +10,10 @@ O [Editor PSEUDO](@editor) é onde você escreve, roda e corrige programas. Ele 
 ::: tela editor
 
 1. **PSEUDO editor**: volta para a página principal do site.
-2. **Novo**: começa um programa em branco. O anterior não some: use **Desfazer** (Ctrl + Z) para voltar.
-3. **Exemplos**: programas prontos para estudar, de "Olá, mundo" a jogos como Cobrinha, Pac-Man e Invasores do Espaço.
+2. **Novo**: começa um programa em branco. Antes, o editor pede confirmação e oferece **Salvar uma cópia antes** (baixa o programa atual como arquivo `.txt`).
+3. **Exemplos**: programas prontos para estudar, de "Olá, mundo" a jogos como Cobrinha, Pac-Man e Invasores do Espaço. Abrir um exemplo também pede confirmação, porque troca o programa do editor.
 4. **Idioma**: português, inglês ou espanhol. Trocar o idioma **traduz o programa inteiro**.
-5. **Configurações**: os limites de segurança (Aula, Padrão ou Livre). Veja [Quando dá erro](erros#limites-de-seguranca).
+5. **Configurações**: a **aparência** (Automático, que segue o aparelho, Claro ou Escuro), o **modo super otimizado** para celulares mais fracos (veja [Em aula](em-aula#celulares-mais-fracos)) e os limites de segurança (Aula, Padrão ou Livre). Veja [Quando dá erro](erros#limites-de-seguranca).
 6. **Ajuda** (ou **F1** com o cursor numa palavra): explicações com exemplos que dá para experimentar.
 7. **Rodar** (ou **Ctrl + Enter**). Ao lado, **Parar** interrompe o programa.
 8. **Texto | Blocos**: escreve em código ou monta com blocos. É o mesmo programa nos dois.
@@ -27,7 +27,7 @@ O [Editor PSEUDO](@editor) é onde você escreve, roda e corrige programas. Ele 
 ::: tela editor-blocos
 
 1. **Blocos**: liga o modo de blocos (o código continua lá, em **Texto**).
-2. **Caixa de blocos**: as categorias, com as cores do Scratch. Toque numa categoria e arraste o bloco.
+2. **Caixa de blocos**: as categorias, com as cores do Scratch, cada uma dividida em seções (por exemplo, Operadores tem Contas, Comparações, Lógica, Texto e Matemática; Entrada e saída tem a seção Arquivos). Toque numa categoria e arraste o bloco.
 3. **Área de montagem**: encaixe os blocos. Para apagar, arraste o bloco de volta para a caixa.
 4. **Controles**: desfazer, refazer, aumentar, diminuir e centralizar.
 

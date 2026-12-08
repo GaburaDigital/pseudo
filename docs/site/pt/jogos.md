@@ -12,7 +12,7 @@ Os [PSEUDO games](@jogos) são seis jogos para aprender a programar. Na primeira
 1. **PSEUDO games**: volta para a página principal do site.
 2. **Salvar para jogar sem internet**: guarda os jogos neste aparelho (cerca de 2,5 MB).
 3. **Progresso**: estrelas, tempo, relatório em PDF, levar o progresso para outro aparelho e **Ver créditos**.
-4. **Opções**: volume da música, dos efeitos e das vozes, legendas, velocidade e leitura.
+4. **Opções**: volume da música, dos efeitos e das vozes, legendas, velocidade e leitura. Na aba **Leitura** fica o **modo super otimizado**, para celulares mais fracos (sem música e sem animações).
 5. **A estação**: toque num módulo para entrar no jogo. Embaixo de cada um aparecem as estrelas conquistadas.
 
 ## Numa fase

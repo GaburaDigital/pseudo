@@ -15,6 +15,7 @@ import { markdown, lerCabecalho, escHTML as esc } from "./md.mjs";
 import { simboloSVG, simboloBarra, CORES_SELO } from "./marca.mjs";
 import { iconeTec } from "./icones-tec.mjs";
 import { DESC_REF, PARAMS_REF } from "./ref-desc.mjs";
+import { GRUPOS_REF, EXEMPLOS_REF } from "./exemplos-ref.mjs";
 
 const RAIZ_REPO = new URL("../", import.meta.url).pathname;
 const SAIDA = join(RAIZ_REPO, "_site");
@@ -39,6 +40,7 @@ async function carregarTS(entrada) {
 }
 const AJUDA = await carregarTS("editor/ajuda-conteudo.ts");
 const APPS = await carregarTS("apps/componentes.ts");
+const PALETA = await carregarTS("editor/blocos/paleta.ts");
 
 // ---------- utilidades ----------
 const DIRETIVA = { pt: "--!idioma pt", en: "--!language en", es: "--!idioma es" };
@@ -254,6 +256,54 @@ function referencia(qual, lang) {
   }
   throw new Error("referência desconhecida: " + qual);
 }
+// ---------- referência com um exemplo por função (::: exemplos tartaruga) ----------
+const DEFS = new Map();
+for (const g of ENGINE.catalog({ extensions: EXT }).globals) {
+  if (g.kind === "module") for (const m of g.members) DEFS.set(m.id, { d: m, mod: g });
+  else DEFS.set(g.id, { d: g });
+}
+const ROT_EX = { pt: "Bloco", en: "Block", es: "Bloque" };
+function assinaturaRef(id, lang) {
+  const info = DEFS.get(id);
+  if (!info) throw new Error("função de exemplo que não existe no motor: " + id);
+  const nome = info.mod ? `${info.mod.names[lang]}.${info.d.names[lang]}` : info.d.names[lang];
+  const pt = AJUDA.DESC[id]?.[0];
+  if (!pt || !pt.includes("(")) return nome;
+  const args = /\(([^)]*)\)/.exec(pt)?.[1] ?? "";
+  const traduzir = (a) => a.split(/,\s*/).map((p) => (PARAMS_REF[lang] && PARAMS_REF[lang][p.trim()]) || p.trim()).join(", ");
+  return `${nome}(${lang === "pt" || !args ? args : traduzir(args)})`;
+}
+/** Frase do bloco como aparece na paleta: "avance ( ) passos". */
+function fraseBloco(id, lang) {
+  const info = DEFS.get(id);
+  if (PALETA.MATEMATICA_MENU.includes(id)) return `[${info.d.names[lang]} ▾] ${PALETA.DE[lang]} ( )`;
+  const n = PALETA.ARGS[id]?.length;
+  let f = PALETA.fraseDe(id, lang, n) ?? PALETA.fraseDe(id, lang);
+  if (!f && info?.d.block?.[lang]) f = info.d.block[lang];
+  return f ? f.replace(/\{\d\}/g, "( )").replace(/\n/g, " ") : null;
+}
+function exemplosRef(grupo, lang) {
+  const grupos = GRUPOS_REF[grupo];
+  if (!grupos) throw new Error("grupo de exemplos desconhecido: " + grupo);
+  const desc = (id) => (DESC_REF[lang] && DESC_REF[lang][id]) || (AJUDA.DESC[id] ? AJUDA.DESC[id][1] : "");
+  const L = [];
+  for (const [pt, en, es, ids] of grupos) {
+    L.push(`## ${{ pt, en, es }[lang]}`, "");
+    for (const id of ids) {
+      const ex = EXEMPLOS_REF[id];
+      if (!ex) throw new Error("função sem exemplo: " + id);
+      if (!desc(id)) throw new Error("função sem descrição: " + id);
+      const r = P.translate(`${DIRETIVA.pt}\n${ex}\n`, lang, { extensions: EXT });
+      if (!r.ok) throw new Error(`exemplo de ${id} não traduz para ${lang}`);
+      const frase = fraseBloco(id, lang);
+      L.push(`### ${cod(assinaturaRef(id, lang))}`, "", desc(id), "");
+      if (frase) L.push(`**${ROT_EX[lang]}:** ${cod(frase)}`, "");
+      L.push("```pseudo", r.value.replace(/\s+$/, ""), "```", "");
+    }
+  }
+  return L.join("\n");
+}
+
 function componentes(lang) {
   const r = ROT[lang], L = [];
   const dicaComp = (t) => (DESC_REF[lang]?.["app." + t.id]) || t.dica;
@@ -290,6 +340,7 @@ function renderMD(md, lang, raiz, onde) {
     diretiva: (nome, arg) => {
       if (nome === "tela") return { html: tela(arg, raiz) };
       if (nome === "ref") { const r = renderMD(referencia(arg, lang), lang, raiz, onde); return { html: r.html, texto: r.texto }; }
+      if (nome === "exemplos") { const r = renderMD(exemplosRef(arg, lang), lang, raiz, onde); return { html: r.html, texto: r.texto }; }
       if (nome === "componentes") { const r = renderMD(componentes(lang), lang, raiz, onde); return { html: r.html, texto: r.texto }; }
       throw new Error(`diretiva desconhecida em ${onde}: ${nome}`);
     },

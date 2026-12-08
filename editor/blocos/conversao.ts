@@ -9,7 +9,9 @@
 
 import type * as A from "../../src/ast.js";
 import type { Comment } from "../../src/lexer.js";
-import { KEYWORDS, CONTEXTUAL, LANG_DIRECTIVE, type Lang } from "../../src/lexicon.js";
+import { KEYWORDS, CONTEXTUAL, LANG_DIRECTIVE, DATE_FIELDS, type Lang } from "../../src/lexicon.js";
+import { parteDaData } from "../../src/registry.js";
+import { tipoArg } from "./paleta.js";
 import { parse as parseCode } from "../../src/parser.js";
 import { Printer } from "../../src/printer.js";
 import { Registry, type Extension } from "../../src/registry.js";
@@ -31,6 +33,8 @@ export type BlockState = {
   icons?: { comment?: { text: string; pinned?: boolean; height?: number; width?: number } };
 };
 export interface WorkspaceState { blocks: { languageVersion: 0; blocks: BlockState[] } }
+/** Campo guardado por baixo de uma entrada (ver Conversor.valor). */
+type Sombra = "num" | "txt" | "cond" | false;
 
 const ARITH = new Set(["+", "-", "*", "/", "//", "%", "^"]);
 const COMPARE = new Set(["==", "~=", "<", ">", "<=", ">="]);
@@ -223,15 +227,15 @@ class ParaBlocosConv {
         return bs ?? this.livre(s);
       }
       case "Do": return this.b("pz_do", { inputs: corpo(s.body) });
-      case "While": return this.b("pz_while", { inputs: { COND: this.valor(s.cond), ...corpo(s.body) } });
-      case "Repeat": return this.b("pz_repeat", { inputs: { COND: this.valor(s.cond), ...corpo(s.body) } });
+      case "While": return this.b("pz_while", { inputs: { COND: this.valor(s.cond, "cond"), ...corpo(s.body) } });
+      case "Repeat": return this.b("pz_repeat", { inputs: { COND: this.valor(s.cond, "cond"), ...corpo(s.body) } });
       case "RepeatTimes": return this.b("pz_times", { inputs: { N: this.valor(s.count), ...corpo(s.body) } });
       case "Forever": return this.b("pz_forever", { inputs: corpo(s.body) });
-      case "RepeatUntilScratch": return this.b("pz_until_scratch", { inputs: { COND: this.valor(s.cond), ...corpo(s.body) } });
-      case "WaitUntil": return this.b("pz_wait_until", { inputs: { COND: this.valor(s.cond) } });
+      case "RepeatUntilScratch": return this.b("pz_until_scratch", { inputs: { COND: this.valor(s.cond, "cond"), ...corpo(s.body) } });
+      case "WaitUntil": return this.b("pz_wait_until", { inputs: { COND: this.valor(s.cond, "cond") } });
       case "If": {
         const inputs: Record<string, any> = {};
-        s.clauses.forEach((c, i) => { inputs["COND" + i] = this.valor(c.cond); Object.assign(inputs, corpo(c.body, "DO" + i)); });
+        s.clauses.forEach((c, i) => { inputs["COND" + i] = this.valor(c.cond, "cond"); Object.assign(inputs, corpo(c.body, "DO" + i)); });
         if (s.else) Object.assign(inputs, corpo(s.else, "ELSE"));
         return this.b("pz_if", { extraState: { elseifs: s.clauses.length - 1, senao: !!s.else }, inputs });
       }
@@ -243,7 +247,7 @@ class ParaBlocosConv {
       }
       case "GenericFor":
         if (s.exprs.length !== 1 || s.vars.some((v) => v.type)) return this.livre(s);
-        return this.b("pz_foreach", { fields: { VARS: s.vars.map((v) => this.p.name(v.name)).join(", ") }, inputs: { LISTA: this.valor(s.exprs[0]), ...corpo(s.body) } });
+        return this.b("pz_foreach", { fields: { VARS: s.vars.map((v) => this.p.name(v.name)).join(", ") }, inputs: { LISTA: this.valor(s.exprs[0], false), ...corpo(s.body) } });
       case "Return": {
         const inputs: Record<string, any> = {};
         s.values.forEach((v, i) => (inputs["V" + i] = this.valor(v)));
@@ -263,10 +267,34 @@ class ParaBlocosConv {
   }
 
   // ---------- expressões ----------
-  valor(e: A.Expr, _sombra = true): { block?: BlockState; shadow?: BlockState } {
+  /**
+   * Valor ligado numa entrada.
+   * Números e textos viram "sombra" (o campo branco do Scratch): soltar um repórter
+   * em cima esconde o campo, e tirar o repórter faz o campo voltar.
+   * Quando o valor não é número nem texto, uma sombra fica guardada por baixo
+   * ("num" ou "txt"), para a entrada não ficar vazia se o bloco sair.
+   * "cond" = condição (sem campo por baixo); false = entrada que pede um nome/objeto.
+   */
+  valor(e: A.Expr, sombra: Sombra = "num"): { block?: BlockState; shadow?: BlockState } {
     while (e.kind === "Paren") e = e.expr;
-    // números e textos são blocos de verdade: dá para arrancar e trocar por uma variável
-    return { block: this.expr(e) };
+    const bloco = this.expr(e);
+    if (sombra === false) return { block: bloco };
+    if (bloco.type === "pz_num" || bloco.type === "pz_str") return { shadow: bloco };
+    if (sombra === "cond") return { block: bloco };
+    return { block: bloco, shadow: sombra === "txt" ? this.b("pz_str", { fields: { TEXTO: "" } }) : this.b("pz_num", { fields: { NUM: "0" } }) };
+  }
+
+  /** Tipo de campo de cada argumento de uma função pronta. */
+  private sombraArg(id: string | undefined, i: number): Sombra {
+    if (!id) return "num";
+    const t = tipoArg(id, i);
+    if (t !== undefined) return t;
+    if (id === "print" || id === "ask" || id.startsWith("string.")) return "txt";
+    const p = (this.reg.def(id) as any)?.params?.[i];
+    if (p?.type === "string" || typeof p?.default === "string") return "txt";
+    if (p?.type === "table" || p?.type === "function") return false;
+    if (p?.type === "boolean") return "cond";
+    return "num";
   }
 
   expr(e: A.Expr): BlockState {
@@ -293,17 +321,18 @@ class ParaBlocosConv {
       case "Method": return this.metodo(e, "pz_method") ?? this.livreExpr(e);
       case "Binary": {
         const type = ARITH.has(e.op) ? "pz_arith" : COMPARE.has(e.op) ? "pz_compare" : e.op === ".." ? "pz_concat" : "pz_logic";
-        const bs = this.b(type, { inputs: { A: this.valor(e.left), B: this.valor(e.right) } });
+        const tipo: Sombra = type === "pz_concat" ? "txt" : type === "pz_logic" ? "cond" : "num";
+        const bs = this.b(type, { inputs: { A: this.valor(e.left, tipo), B: this.valor(e.right, tipo) } });
         if (type !== "pz_concat") bs.fields = { OP: e.op };
         return bs;
       }
-      case "Unary": return this.b("pz_unary", { fields: { OP: e.op }, inputs: { A: this.valor(e.arg) } });
+      case "Unary": return this.b("pz_unary", { fields: { OP: e.op }, inputs: { A: this.valor(e.arg, e.op === "-" ? "num" : e.op === "#" ? false : "cond") } });
       case "Table": {
         const inputs: Record<string, any> = {};
         e.fields.forEach((f, i) => {
           if (f.kind === "item") inputs["V" + i] = this.valor(f.value);
           else if (f.kind === "named") inputs["V" + i] = { block: this.b("pz_campo", { fields: { NOME: f.name }, inputs: { V: this.valor(f.value) } }) };
-          else inputs["V" + i] = { block: this.b("pz_campo_chave", { inputs: { K: this.valor(f.key), V: this.valor(f.value) } }) };
+          else inputs["V" + i] = { block: this.b("pz_campo_chave", { inputs: { K: this.valor(f.key, "txt"), V: this.valor(f.value) } }) };
         });
         return this.b("pz_table", { extraState: { n: e.fields.length }, inputs });
       }
@@ -314,8 +343,8 @@ class ParaBlocosConv {
       }
       case "Vararg": return this.b("pz_var", { fields: { NOME: "..." } });
       case "IfExpr": {
-        const inputs: Record<string, any> = { C0: this.valor(e.cond), V0: this.valor(e.then), ELSE: this.valor(e.else) };
-        e.elseifs.forEach((x, i) => { inputs["C" + (i + 1)] = this.valor(x.cond); inputs["V" + (i + 1)] = this.valor(x.value); });
+        const inputs: Record<string, any> = { C0: this.valor(e.cond, "cond"), V0: this.valor(e.then), ELSE: this.valor(e.else) };
+        e.elseifs.forEach((x, i) => { inputs["C" + (i + 1)] = this.valor(x.cond, "cond"); inputs["V" + (i + 1)] = this.valor(x.value); });
         return this.b("pz_ifexpr", { extraState: e.elseifs.length ? { elseifs: e.elseifs.length } : undefined, inputs });
       }
       case "Interp": {
@@ -330,7 +359,7 @@ class ParaBlocosConv {
             partes.push(p); fields["T" + (partes.length - 1)] = p; ultimoTexto = true;
           } else {
             if (!ultimoTexto) { partes.push(""); fields["T" + (partes.length - 1)] = ""; }
-            partes.push(null); inputs["E" + (partes.length - 1)] = this.valor(p); ultimoTexto = false;
+            partes.push(null); inputs["E" + (partes.length - 1)] = this.valor(p, "txt"); ultimoTexto = false;
           }
         }
         if (!ultimoTexto) { partes.push(""); fields["T" + (partes.length - 1)] = ""; }
@@ -356,8 +385,13 @@ class ParaBlocosConv {
   chamada(e: A.CallExpr, type: string): BlockState | null {
     const a = this.alvo(e.fn);
     if (!a) return null;
+    // tempo.atual("ano") vira o bloco com menu "[ano ▾] atual"
+    if (a.id === "time.current" && type === "pz_call" && e.args.length === 1 && e.args[0].kind === "String") {
+      const parte = parteDaData((e.args[0] as any).value);
+      if (parte && DATE_FIELDS[parte][this.lang] === (e.args[0] as any).value) return this.b("pz_atual", { fields: { PARTE: parte } });
+    }
     const inputs: Record<string, any> = {};
-    e.args.forEach((x, i) => (inputs["A" + i] = this.valor(x)));
+    e.args.forEach((x, i) => (inputs["A" + i] = this.valor(x, this.sombraArg(a.id, i))));
     const bs = this.b(type, { extraState: { fn: a.fn ?? "", id: a.id ?? "", n: e.args.length }, inputs });
     if (a.fn) bs.fields = { FN: a.fn };
     return bs;
@@ -417,7 +451,7 @@ export function blocosParaCodigo(state: WorkspaceState, o: { lang?: Lang; extens
   return { code: bruto, diagnostics: f.diagnostics, vazios: g.vazios };
 }
 
-const EXPRESSOES = new Set(["pz_var", "pz_prop", "pz_member", "pz_index", "pz_num", "pz_str", "pz_bool", "pz_nil", "pz_arith", "pz_compare", "pz_logic", "pz_concat", "pz_unary", "pz_call", "pz_method", "pz_table", "pz_funcexpr", "pz_rawexpr", "pz_ifexpr", "pz_interp", "pz_campo", "pz_campo_chave"]);
+const EXPRESSOES = new Set(["pz_var", "pz_prop", "pz_member", "pz_index", "pz_num", "pz_str", "pz_bool", "pz_nil", "pz_arith", "pz_compare", "pz_logic", "pz_concat", "pz_unary", "pz_call", "pz_atual", "pz_method", "pz_table", "pz_funcexpr", "pz_rawexpr", "pz_ifexpr", "pz_interp", "pz_campo", "pz_campo_chave"]);
 
 // precedência do Luau (maior = liga mais forte)
 const PREC: Record<string, number> = { or: 1, and: 2, "==": 3, "~=": 3, "<": 3, ">": 3, "<=": 3, ">=": 3, "..": 4, "+": 5, "-": 5, "*": 6, "/": 6, "//": 6, "%": 6, "^": 8 };
@@ -561,6 +595,7 @@ class Gerador {
         return [`${op}${op === "-" && a.startsWith("-") ? " " : ""}${a}`, UNARIO];
       }
       case "pz_call": return [this.chamada(b), ATOMO];
+      case "pz_atual": return [`${nomePronto(this.reg, "time.current", this.lang)}(${JSON.stringify(DATE_FIELDS[String(f.PARTE ?? "year")]?.[this.lang] ?? "ano")})`, ATOMO];
       case "pz_method": return [this.metodo(b), ATOMO];
       case "pz_table": {
         const n = b.extraState?.n ?? b.extraState?.itens?.length ?? 0;

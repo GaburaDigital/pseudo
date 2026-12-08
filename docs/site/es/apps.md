@@ -17,7 +17,7 @@ resumo: Arma pantallas con componentes, prográmalas y exporta una app de verdad
 3. **Pantalla actual**: una app puede tener varias pantallas. El **+** crea una nueva; la papelera borra la actual.
 4. **Diseño | Programa** (*Desenho | Programa*): colocar los componentes o programar la pantalla.
 5. **Ejemplos**: apps listas para estudiar: un quiz, instrumentos musicales, una calculadora, juegos al estilo Flappy Bird y del dinosaurio, control de placas, un medidor de ruido y GPS. Al lado, **Recursos** guarda las imágenes y los sonidos de la app.
-6. **Proyectos**: crear, abrir e importar proyectos, y cambiar el idioma del código.
+6. **Proyectos**: crear, abrir e importar proyectos, cambiar el idioma del código y la **apariencia** (Automático, Claro u Oscuro), y activar el **modo súper optimizado** para celulares más débiles.
 7. **Exportar** (*Exportar*): app en HTML, archivo para IA o el proyecto.
 8. **Ejecutar** (*Rodar*): prueba la app en el celular dibujado en la pantalla.
 9. **Componentes** (*Componentes*): toca un componente para ponerlo en la pantalla (en la computadora también puedes arrastrarlo).

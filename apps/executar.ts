@@ -8,6 +8,7 @@
 import PseudoAPI, { PObjeto, metodo, PTable, toJS, type Extension, type Lang, type Value, type VM } from "../src/index.js";
 import { tostr } from "../src/values.js";
 import { corCSS, Synth, noteToMidi } from "../editor/libs.js";
+import { densidade, pularQuadro } from "../editor/leve.js";
 import { montar5b, montarInvisivel5b } from "./executar5b.js";
 import { TIPO, TIPOS, EVENTOS_APP, ICONES, type PropDef, type TipoDef, type N3 } from "./componentes.js";
 import type { Componente, Projeto, TelaApp } from "./modelo.js";
@@ -488,7 +489,7 @@ function montarCanvas(inst: Instancia, comum: (p: string) => void): HTMLElement 
   cv.className = "pza-canvas";
   const g = cv.getContext("2d")!;
   let fundo: HTMLImageElement | null = null;
-  const dpr = () => Math.min(2, globalThis.devicePixelRatio || 1);
+  const dpr = () => densidade(2); // 1 no modo super otimizado
   // guarda o desenho ao mudar de tamanho
   const ajustar = () => {
     const w = Math.max(1, Math.round(cv.clientWidth)), h = Math.max(1, Math.round(cv.clientHeight));
@@ -773,7 +774,10 @@ export class AppRunner {
   };
   constructor(private raiz: HTMLElement, private p: Projeto, private o: RunnerOptions = {}) {
     porCSS();
-    raiz.style.position ||= "relative";
+    // Só vira "relative" se ainda não tiver posição: na página exportada o #app é
+    // "fixed" (tela inteira) e sobrescrever deixava a área com altura zero.
+    const pos = raiz.isConnected ? getComputedStyle(raiz).position : raiz.style.position;
+    if (!pos || pos === "static") raiz.style.position = "relative";
     raiz.dataset.titulo = o.titulo ? "sim" : "nao";
     addEventListener("keydown", this.teclas);
   }
@@ -933,6 +937,8 @@ export class AppRunner {
     const passo = (tm: number) => {
       a.raf = 0;
       if (!a.vm || this.parado) return;
+      // modo super otimizado: no máximo ~30 quadros por segundo
+      if (pularQuadro(tm, ult)) { a.raf = requestAnimationFrame(passo); return; }
       const dt = Math.min(0.1, (tm - ult) / 1000);
       ult = tm;
       this.passando = true;

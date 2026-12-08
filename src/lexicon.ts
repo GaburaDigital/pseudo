@@ -78,6 +78,20 @@ export const KEYS: Record<string, Record<Lang, string>> = {
   any: { pt: "qualquer", en: "any", es: "cualquiera" },
 };
 
+/**
+ * Campos da tabela de tempo.data_atual() e opções de tempo.atual("...").
+ * Os nomes seguem o idioma do programa e são traduzidos junto com ele.
+ */
+export const DATE_FIELDS: Record<string, Record<Lang, string>> = {
+  year: { pt: "ano", en: "year", es: "anio" },
+  month: { pt: "mes", en: "month", es: "mes" },
+  day: { pt: "dia", en: "day", es: "dia" },
+  hour: { pt: "hora", en: "hour", es: "hora" },
+  minute: { pt: "minuto", en: "minute", es: "minuto" },
+  second: { pt: "segundo", en: "second", es: "segundo" },
+  weekday: { pt: "dia_semana", en: "weekday", es: "dia_semana" },
+};
+
 /** Diretiva de idioma na primeira linha: --!idioma pt / --!language en. */
 export const LANG_DIRECTIVE: Record<Lang, string> = {
   pt: "--!idioma pt",
@@ -105,6 +119,7 @@ export const CONTEXTUAL_BY_WORD = reverse(CONTEXTUAL);
 export const TYPE_BY_WORD = reverse(TYPES);
 export const EVENT_BY_WORD = reverse(EVENTS);
 export const KEY_BY_WORD = reverse(KEYS);
+export const DATE_FIELD_BY_WORD = reverse(DATE_FIELDS);
 
 /** Se a palavra é palavra-chave em OUTRO idioma, diz qual (para dicas de erro). */
 export function keywordInOtherLang(word: string, lang: Lang): { lang: Lang; id: string } | null {

@@ -4,7 +4,7 @@
 
 import type * as A from "./ast.js";
 import {
-  CONTEXTUAL, KEYWORDS, KEY_BY_WORD, KEYS, LANG_DIRECTIVE, LUAU_RESERVED, STRICT_DIRECTIVE, TYPES, type Lang,
+  CONTEXTUAL, DATE_FIELDS, DATE_FIELD_BY_WORD, KEYWORDS, KEY_BY_WORD, KEYS, LANG_DIRECTIVE, LUAU_RESERVED, STRICT_DIRECTIVE, TYPES, type Lang,
 } from "./lexicon.js";
 import type { Comment } from "./lexer.js";
 import type { Registry, FnDef, LuauForm } from "./registry.js";
@@ -59,7 +59,25 @@ export class Printer {
   }
 
   // ------------------------------------------------------------
+  /** Variáveis que guardam tempo.data_atual(): os campos delas (ano, mes...) são traduzidos. */
+  private datas = new Set<string>();
+
+  private ehData(e: A.Expr): boolean {
+    while (e.kind === "Paren") e = e.expr;
+    return e.kind === "Call" && this.builtinDef(e.fn)?.id === "time.date";
+  }
+
+  /** Procura `local d = tempo.data_atual()` (e `d = ...`) em todo o programa. */
+  private acharDatas(no: any) {
+    if (!no || typeof no !== "object") return;
+    if (Array.isArray(no)) { for (const x of no) this.acharDatas(x); return; }
+    if (no.kind === "Local") no.names.forEach((n: any, i: number) => { if (no.values[i] && this.ehData(no.values[i])) this.datas.add(n.name); });
+    if (no.kind === "Assign") no.targets.forEach((t: any, i: number) => { if (t.kind === "Name" && !t.builtin && no.values[i] && this.ehData(no.values[i])) this.datas.add(t.name); });
+    for (const k in no) if (k !== "from" && k !== "to") { const v = no[k]; if (v && typeof v === "object") this.acharDatas(v); }
+  }
+
   print(chunk: A.Chunk): string {
+    this.acharDatas(chunk.block);
     const body: string[] = [];
     this.out = body;
     this.block(chunk.block, false);
@@ -298,6 +316,11 @@ export class Printer {
           const pid = this.reg.propByWord[this.o.sourceLang].get(e.name);
           if (pid) return `${obj}.${this.luau ? pid : this.reg.props.get(pid)![this.o.lang]}`;
         }
+        // campo da data: d.ano -> d.year
+        if (this.ehData(e.obj) || (e.obj.kind === "Name" && !e.obj.builtin && this.datas.has(e.obj.name))) {
+          const id = DATE_FIELD_BY_WORD[this.o.sourceLang].get(e.name);
+          if (id) return `${obj}.${this.luau ? id : DATE_FIELDS[id][this.o.lang]}`;
+        }
         if (this.luau && LUAU_RESERVED.has(e.name)) return `${obj}[${JSON.stringify(e.name)}]`;
         return `${obj}.${e.name}`;
       }
@@ -305,6 +328,11 @@ export class Printer {
       case "Call": {
         const args = e.args.map((a) => this.expr(a));
         const def = this.builtinDef(e.fn);
+        // atual("ano") -> current("year")
+        if (def?.id === "time.current" && e.args[0]?.kind === "String") {
+          const id = DATE_FIELD_BY_WORD[this.o.sourceLang].get((e.args[0] as any).value);
+          if (id) args[0] = JSON.stringify(this.luau ? id : DATE_FIELDS[id][this.o.lang]);
+        }
         if (def && this.luau) {
           return this.luauForm(this.o.roblox && def.luauRoblox ? def.luauRoblox : def.luau, args);
         }

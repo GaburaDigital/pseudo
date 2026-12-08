@@ -340,6 +340,18 @@ function Pseudo.pick(t: { any }): any
 	return t[math.random(1, #t)]
 end
 
-Pseudo.time = { now = os.clock, timer = Pseudo.timer, resetTimer = Pseudo.resetTimer }
+-- Data e hora do aparelho (tempo.data_atual / tempo.atual)
+function Pseudo.date()
+	local d = os.date("*t")
+	return { year = d.year, month = d.month, day = d.day, hour = d.hour, minute = d.min, second = d.sec, weekday = d.wday }
+end
+
+function Pseudo.current(part: string): number
+	local v = Pseudo.date()[part]
+	if v == nil then error("atual: parte da data desconhecida: " .. tostring(part)) end
+	return v
+end
+
+Pseudo.time = { now = os.clock, timer = Pseudo.timer, resetTimer = Pseudo.resetTimer, date = Pseudo.date, current = Pseudo.current }
 
 return Pseudo

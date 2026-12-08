@@ -3,6 +3,7 @@
 
 import type { Extension, ExtensionFunction, Lang, Value } from "../src/index.js";
 import { PTable, NativeFunction, Multi, RawError, toJS, waitFor, stripAccents } from "../src/index.js";
+import { densidade } from "./leve.js";
 
 type N = { pt: string; en: string; es: string };
 const N = (pt: string, en: string, es: string): N => ({ pt, en, es });
@@ -361,7 +362,7 @@ export class IdeLibs {
   }
 
   resize() {
-    const dpr = Math.min(3, (globalThis as any).devicePixelRatio || 1);
+    const dpr = densidade(3); // 1 no modo super otimizado
     if (this.scale === dpr && this.o.canvas.width === SCREEN_W * dpr) return;
     const snapshot = this.o.canvas.width ? this.g.getImageData(0, 0, this.o.canvas.width, this.o.canvas.height) : null;
     for (const c of [this.o.canvas, this.o.overlay]) { c.width = SCREEN_W * dpr; c.height = SCREEN_H * dpr; }
@@ -853,6 +854,16 @@ export class IdeLibs {
           f("translate", N("translade", "translate", "trasladar"), (a, c) => { const [x, y] = nums(a, 2, "translade", c.lang); g().translate(x, y); }),
           f("rotate", N("gire", "rotate", "rotar"), (a, c) => { g().rotate(num(a, 0, "gire", c.lang) * Math.PI / 180); }),
           f("scale", N("escale", "scale", "escalar"), (a, c) => { const sx = num(a, 0, "escale", c.lang); g().scale(sx, num(a, 1, "escale", c.lang, sx)); }),
+          // Para jogos: dois retângulos (x, y, largura, altura) se encostam?
+          { ...f("collide", N("colidiu", "collided", "colisiono"), (a, c) => {
+            const [x1, y1, w1, h1, x2, y2, w2, h2] = nums(a, 8, "colidiu", c.lang);
+            return x1 < x2 + w2 && x2 < x1 + w1 && y1 < y2 + h2 && y2 < y1 + h1;
+          }, "boolean"), luau: (x: string[]) => `(${x[0]} < ${x[4]} + ${x[6]} and ${x[4]} < ${x[0]} + ${x[2]} and ${x[1]} < ${x[5]} + ${x[7]} and ${x[5]} < ${x[1]} + ${x[3]})` },
+          // Distância entre dois pontos
+          { ...f("distance", N("distancia", "distance", "distancia"), (a, c) => {
+            const [x1, y1, x2, y2] = nums(a, 4, "distancia", c.lang);
+            return Math.hypot(x2 - x1, y2 - y1);
+          }, "number"), luau: (x: string[]) => `math.sqrt((${x[2]} - ${x[0]}) ^ 2 + (${x[3]} - ${x[1]}) ^ 2)` },
           f("mouse_x", N("mouse_x", "mouse_x", "raton_x"), () => Math.round(this.mouse.x), "number"),
           f("mouse_y", N("mouse_y", "mouse_y", "raton_y"), () => Math.round(this.mouse.y), "number"),
           f("mouse_down", N("mouse_pressionado", "mouse_down", "raton_presionado"), () => this.mouse.down, "boolean"),
@@ -914,17 +925,17 @@ export class IdeLibs {
         functions: [
           f("write", N("escreva", "write", "escribir"), (a, c) => { fs.write(String(a[0]), text(a[1]), c.lang); }),
           f("append", N("acrescente", "append", "agregar"), (a, c) => { fs.write(String(a[0]), (fs.read(String(a[0]), c.lang) ?? "") + text(a[1]), c.lang); }),
-          f("read", N("leia", "read", "leer"), (a, c) => fs.read(String(a[0]), c.lang)),
-          f("lines", N("linhas", "lines", "lineas"), (a, c) => {
+          { ...f("read", N("leia", "read", "leer"), (a, c) => fs.read(String(a[0]), c.lang)), returns: "string" },
+          { ...f("lines", N("linhas", "lines", "lineas"), (a, c) => {
             const t = fs.read(String(a[0]), c.lang);
             if (t === undefined) return undefined;
             const lines = t.split(/\r?\n/);
             if (lines.length && lines[lines.length - 1] === "") lines.pop();
             return PTable.fromArray(lines);
-          }),
-          f("exists", N("existe", "exists", "existe"), (a, c) => fs.read(String(a[0]), c.lang) !== undefined),
+          }), returns: "table" },
+          { ...f("exists", N("existe", "exists", "existe"), (a, c) => fs.read(String(a[0]), c.lang) !== undefined), returns: "boolean" },
           f("delete", N("apague", "delete", "borrar"), (a, c) => { fs.remove(String(a[0]), c.lang); }),
-          f("list", N("liste", "list", "listar"), () => PTable.fromArray(fs.list())),
+          { ...f("list", N("liste", "list", "listar"), () => PTable.fromArray(fs.list())), returns: "table" },
         ],
       }],
     };

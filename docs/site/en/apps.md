@@ -17,7 +17,7 @@ resumo: Build screens with components, program them and export a real app.
 3. **Current screen**: an app can have several screens. **+** creates a new screen; the trash can deletes the current one.
 4. **Design | Program** (*Desenho | Programa*): arrange the components or program the screen.
 5. **Examples**: ready apps to study: a quiz, musical instruments, a calculator, Flappy Bird and dinosaur style games, a board controller, a noise meter and GPS. Next to it, **Assets** (*Recursos*) holds the app's images and sounds.
-6. **Projects**: create, open and import projects, and change the code language.
+6. **Projects**: create, open and import projects, change the code language and the **appearance** (Automatic, Light or Dark), and turn on the **super optimized mode** for weaker phones.
 7. **Export** (*Exportar*): HTML app, file for AI or the project.
 8. **Run** (*Rodar*): tests the app on the phone drawn on screen.
 9. **Components** (*Componentes*): tap a component to place it on the screen (on a computer, you can also drag it).

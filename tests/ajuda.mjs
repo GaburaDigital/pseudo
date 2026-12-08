@@ -117,3 +117,24 @@ test("nomes em inglês da tartaruga são os do Python", () => {
   const d = M.check("--!language en\n" + nomes.map((n) => `local _${n} = ${n}`).join("\n"), { extensions });
   assert.deepEqual(d.map((x) => x.text), []);
 });
+
+// Exemplos das páginas de referência (um por função): rodam sem erro nos 3 idiomas
+const { EXEMPLOS_REF, GRUPOS_REF } = await import(pathToFileURL(join(process.cwd(), "site/exemplos-ref.mjs")).href);
+test("referência: toda função das bibliotecas tem exemplo, e todos rodam nos 3 idiomas", () => {
+  const listados = new Set(Object.values(GRUPOS_REF).flatMap((g) => g.flatMap((s) => s[3])));
+  for (const id of listados) assert.ok(EXEMPLOS_REF[id], "sem exemplo: " + id);
+  // toda função de tartaruga, tela, som, arquivo, matemática, texto e lista tem exemplo
+  const cat = M.catalog({ extensions });
+  for (const g of cat.globals) {
+    const ids = g.kind === "module" ? g.members.map((m) => m.id) : [g.id];
+    for (const id of ids) if (/^(turtle|screen|sound|file|math|string|table)\./.test(id)) assert.ok(listados.has(id), "função sem exemplo na referência: " + id);
+  }
+  for (const [id, code] of Object.entries(EXEMPLOS_REF)) {
+    const src = "--!idioma pt\n" + code;
+    for (const lang of ["pt", "en", "es"]) {
+      const r = lang === "pt" ? { ok: true, value: src } : M.translate(src, lang, { extensions });
+      assert.ok(r.ok, id + " " + lang);
+      rodar(r.value, `exemplo de ${id} em ${lang}`, 4);
+    }
+  }
+});

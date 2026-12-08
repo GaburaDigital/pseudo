@@ -88,6 +88,14 @@ try {
     await ed.goto(new URL(href, p.url()).href); await ed.waitForTimeout(1200);
     const noEditor = await ed.evaluate(() => document.querySelector(".cm-content")?.textContent || "");
     ok(/repeat 3 times/.test(noEditor) && !/#codigo=/.test(ed.url()), "Abrir no editor abre o exemplo no editor", noEditor.slice(0, 40));
+    // com um programa do aluno no editor, o link pede confirmação antes de trocar
+    await ed.evaluate(() => localStorage.setItem("pseudo-teste-codigo", "--!idioma pt\nescreva(1)\n"));
+    await ed.goto("about:blank");
+    await ed.goto(new URL(href, p.url()).href); await ed.waitForTimeout(1200);
+    const pediu = await ed.locator("#dlgConfirma").isVisible();
+    await ed.click("#cfSim"); await ed.waitForTimeout(300);
+    const depois = await ed.evaluate(() => document.querySelector(".cm-content")?.textContent || "");
+    ok(pediu && /repeat 3 times/.test(depois), "Abrir no editor pede confirmação quando há um programa", String(pediu));
     await c.locator(".bt-blocos").click();
     await p.waitForSelector(".codigo .area-blocos .blocklySvg", { timeout: 15000 }).catch(() => {});
     const blocos = await p.locator(".codigo .area-blocos .blocklyBlockCanvas .blocklyPath").count();

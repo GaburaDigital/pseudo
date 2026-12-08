@@ -15,7 +15,7 @@ The [PSEUDO games](@jogos) are six games for learning to code. On the first visi
 1. **PSEUDO games**: goes back to the site's home page.
 2. **Save to play offline**: stores the games on this device (about 2.5 MB).
 3. **Progress** (*Progresso*): stars, time, the PDF report, moving progress to another device and **See credits**.
-4. **Options**: music, effects and voice volume, captions, speed and reading.
+4. **Options**: music, effects and voice volume, captions, speed and reading. The **Reading** tab has the **super optimized mode**, for weaker phones (no music and no animations).
 5. **The station**: tap a module to enter its game. The stars earned appear below each one.
 
 ## In a level

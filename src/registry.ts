@@ -1,7 +1,7 @@
 // Biblioteca padrão do PSEUDO e registro de extensões.
 // Cada função tem: nomes nos três idiomas, equivalente em Luau e implementação.
 
-import { EVENTS, type Lang, LANGS } from "./lexicon.js";
+import { EVENTS, DATE_FIELDS, DATE_FIELD_BY_WORD, stripAccents, type Lang, LANGS } from "./lexicon.js";
 import { RawError } from "./diagnostics.js";
 import {
   ACTIVE, Multi, NativeFunction, PFunction, PTable, fmtNumber, tostr, typeOf, utf8Len,
@@ -187,6 +187,19 @@ function format(fmt: string, args: Value[], ctx: NativeCtx): string {
 // ------------------------------------------------------------------
 
 const N = (pt: string, en: string, es: string): Names => ({ pt, en, es });
+/** Ano, mês, dia, hora, minuto, segundo e dia da semana (1 = domingo, como no Luau). */
+function partesDaData(): Record<string, number> {
+  const d = new Date();
+  return { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate(), hour: d.getHours(), minute: d.getMinutes(), second: d.getSeconds(), weekday: d.getDay() + 1 };
+}
+/** "ano", "year", "año", "Mês"... → id da parte (ou undefined). */
+export function parteDaData(v: unknown): string | undefined {
+  if (typeof v !== "string") return undefined;
+  const w = stripAccents(v.trim().toLowerCase()).replace(/\s+/g, "_");
+  for (const l of LANGS) { const id = DATE_FIELD_BY_WORD[l].get(w); if (id) return id; }
+  return undefined;
+}
+
 const fn = (id: string, names: Names, luau: LuauForm, impl: NativeImpl, extra: Partial<FnDef> = {}): FnDef =>
   ({ kind: "fn", id, names, luau, impl, ...extra });
 const genFn = (id: string, names: Names, luau: LuauForm, impl: NativeGenImpl, extra: Partial<FnDef> = {}): FnDef =>
@@ -442,6 +455,23 @@ export const STDLIB: Def[] = [
       fn("time.now", N("agora", "now", "ahora"), "os.clock", (_a, ctx) => ctx.vm.now(), { returns: "number" }),
       fn("time.timer", N("cronometro", "timer", "cronometro"), "Pseudo.timer", (_a, ctx) => ctx.vm.timer(), { returns: "number", block: N("cronômetro", "timer", "cronómetro") }),
       fn("time.reset_timer", N("zere_cronometro", "reset_timer", "reiniciar_cronometro"), "Pseudo.resetTimer", (_a, ctx) => { ctx.vm.resetTimer(); return undefined; }, { block: N("zere o cronômetro", "reset timer", "reiniciar cronómetro") }),
+      // Data e hora do aparelho. A tabela usa os nomes do idioma do programa (ano, mes, dia...).
+      fn("time.date", N("data_atual", "current_date", "fecha_actual"), "Pseudo.date", (_a, ctx) => {
+        const t = new PTable();
+        const agora = partesDaData();
+        for (const k of Object.keys(DATE_FIELDS)) t.set(DATE_FIELDS[k][ctx.lang], agora[k]);
+        return t;
+      }, { returns: "table", block: N("data atual", "current date", "fecha actual") }),
+      // Uma parte da data: atual("ano"), atual("hora")... (como o "atual (ano)" do Scratch)
+      fn("time.current", N("atual", "current", "actual"), "Pseudo.current", (a, ctx) => {
+        const k = parteDaData(a[0]);
+        if (!k) throw new RawError("PS-E021", { fn: ctx.displayName, message: ({
+          pt: `"${String(a[0])}" não é uma parte da data. Use: ${Object.values(DATE_FIELDS).map((x) => x.pt).join(", ")}.`,
+          en: `"${String(a[0])}" is not a part of the date. Use: ${Object.values(DATE_FIELDS).map((x) => x.en).join(", ")}.`,
+          es: `"${String(a[0])}" no es una parte de la fecha. Usa: ${Object.values(DATE_FIELDS).map((x) => x.es).join(", ")}.`,
+        })[ctx.lang] });
+        return partesDaData()[k];
+      }, { returns: "number", params: [{ type: "string" }] }),
     ],
   },
 ];

@@ -253,7 +253,15 @@ export const DEFAULT_CSS = `
 .pz-code .pz-definition{color:var(--pz-variable);font-weight:600}.pz-code .pz-function{color:var(--pz-function)}.pz-code .pz-builtin{color:var(--pz-builtin)}
 .pz-code .pz-module{color:var(--pz-builtin);font-weight:600}.pz-code .pz-event{color:var(--pz-event);font-weight:600}.pz-code .pz-type{color:var(--pz-type)}
 .pz-code .pz-property{color:var(--pz-property)}.pz-code .pz-error{color:var(--pz-error)}
-@media (prefers-color-scheme: dark) { :root {
+:root[data-tema="escuro"]{
+  --pz-bg:#161925; --pz-panel:#1f2332; --pz-ink:#e6e8f0; --pz-muted:#7c8296; --pz-line:#2c3040; --pz-caret:#ffffff;
+  --pz-active-line:rgba(255,255,255,.05); --pz-selection:rgba(138,152,255,.30); --pz-selection-match:rgba(138,152,255,.15); --pz-bracket:rgba(138,152,255,.2);
+  --pz-accent:#8a98ff; --pz-accent-ink:#10121a;
+  --pz-keyword:#d38cf5; --pz-literal:#6cb6ff; --pz-number:#a8e6a3; --pz-string:#f0a878; --pz-comment:#7f9a7f;
+  --pz-operator:#c8ccd8; --pz-variable:#9cdcfe; --pz-function:#f5e08a; --pz-builtin:#4ec9b0; --pz-event:#ff8ab4;
+  --pz-type:#5fd1c1; --pz-property:#b4c7ff; --pz-error:#ff6b6b;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-tema]) {
   --pz-bg:#161925; --pz-panel:#1f2332; --pz-ink:#e6e8f0; --pz-muted:#7c8296; --pz-line:#2c3040; --pz-caret:#ffffff;
   --pz-active-line:rgba(255,255,255,.05); --pz-selection:rgba(138,152,255,.30); --pz-selection-match:rgba(138,152,255,.15); --pz-bracket:rgba(138,152,255,.2);
   --pz-accent:#8a98ff; --pz-accent-ink:#10121a;
@@ -336,3 +344,4 @@ export { PseudoAPI as Pseudo };
 export { IdeLibs, FileStore, Synth, TurtleState, CALLBACKS, SCREEN_W, SCREEN_H, noteToMidi } from "./libs.js";
 export { EXEMPLOS } from "./exemplos.js";
 export { createHelp } from "./ajuda.js";
+export { leveAtivo, definirLeve, aoMudarLeve, iniciarLeve, pularQuadro } from "./leve.js";

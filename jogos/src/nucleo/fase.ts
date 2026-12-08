@@ -7,6 +7,7 @@ import { create as criarEditorCodigo, type PseudoEditorHandle } from "../../../e
 import { persSVG } from "../arte/arte.js";
 import type { Controle, FaseDef, JogoDef, Palco } from "./tipos.js";
 import { estado, salvar, resultado, progresso } from "./estado.js";
+import { pularQuadro, leveAtivo } from "../../../editor/leve.js";
 import { falar, calar, sortear, ROTEIRO, type Fala } from "./falas.js";
 import { sons } from "./sons.js";
 import { h, ic, botao, botaoIcone, abrirDialogo, aviso } from "./ui.js";
@@ -89,6 +90,8 @@ export class TelaFase {
     this.raf = requestAnimationFrame((t) => this.laco(t));
     addEventListener("resize", this.aoRedimensionar);
     addEventListener("keydown", this.aoTeclar);
+    addEventListener("pagehide", this.salvarAgora);
+    document.addEventListener("visibilitychange", this.aoEsconder);
     void this.falasDeEntrada();
   }
 
@@ -336,13 +339,18 @@ export class TelaFase {
   }
   private agendarSalvar() {
     clearTimeout(this.salvarTimer);
-    this.salvarTimer = window.setTimeout(() => {
-      const r = resultado(this.jogo.id, this.n);
-      r.codigo = this.codigoAtual();
-      r.modo = this.modo;
-      salvar();
-    }, 600);
+    // no modo super otimizado salva na hora: se o celular fraco recarregar a página, o código não se perde
+    this.salvarTimer = window.setTimeout(this.salvarAgora, leveAtivo() ? 0 : 600);
   }
+  /** Guarda o código da fase (também quando a página vai fechar ou sair da tela). */
+  private salvarAgora = () => {
+    clearTimeout(this.salvarTimer);
+    const r = resultado(this.jogo.id, this.n);
+    r.codigo = this.codigoAtual();
+    r.modo = this.modo;
+    salvar();
+  };
+  private aoEsconder = () => { if (document.visibilityState === "hidden") this.salvarAgora(); };
 
   /** Fases 4 e 5 da Banda: o código ao lado acompanha os blocos. */
   private agendarLado() {
@@ -585,6 +593,8 @@ export class TelaFase {
   }
 
   private laco(t: number) {
+    // modo super otimizado: no máximo ~30 quadros por segundo
+    if (pularQuadro(t, this.antes)) { this.raf = requestAnimationFrame((x) => this.laco(x)); return; }
     const dt = Math.min(0.1, (t - this.antes) / 1000);
     this.antes = t;
     this.palco.quadro(dt * Math.max(1, estado.opcoes.velocidade));
@@ -733,6 +743,8 @@ export class TelaFase {
     calar();
     cancelAnimationFrame(this.raf);
     removeEventListener("resize", this.aoRedimensionar);
+    removeEventListener("pagehide", this.salvarAgora);
+    document.removeEventListener("visibilitychange", this.aoEsconder);
     removeEventListener("keydown", this.aoTeclar);
     pausarTrilha(false);
     clearTimeout(this.ladoTimer);

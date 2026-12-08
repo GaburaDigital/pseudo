@@ -8,6 +8,7 @@ import {
   type Componente, type Projeto, type TelaApp, type Recurso,
 } from "./modelo.js";
 import { AppRunner, desenharTela, extensaoParaChecar, Carregadores } from "./executar.js";
+import { iniciarLeve, leveAtivo, definirLeve, aoMudarLeve } from "../editor/leve.js";
 import { categoriasDaTela, OCULTAR_APP } from "./blocos-app.js";
 import { EXEMPLOS_APPS } from "./exemplos.js";
 import { Guardados, baixar, gerarArquivoIA, gerarHTML, lerArquivoProjeto, nomeArquivo } from "./arquivos.js";
@@ -456,7 +457,9 @@ export async function iniciarMontador(o: MontadorOpcoes) {
         cor.value = /^#[0-9a-f]{6}$/i.test(v) ? v : "#ffffff";
         const limpar = el("button", "btn mini", T("Padrão", "Default", "Predeterminado"));
         limpar.type = "button";
-        cor.oninput = () => mudar(cor.value);
+        // Sem redesenhar o painel: redesenhar troca o <input type=color> por outro
+        // e o seletor do sistema fecha a cada toque. Só o celular é redesenhado.
+        cor.oninput = () => { cor.classList.remove("vazia"); mudar(cor.value, false); desenharTelaSo(); };
         limpar.onclick = () => mudar("");
         if (!v) cor.classList.add("vazia");
         grupo.append(cor, limpar);
@@ -677,11 +680,16 @@ export async function iniciarMontador(o: MontadorOpcoes) {
     editor = o.criarEditor($("editor"), { doc: tela.codigo, lang: L(), extensions: extensoes(), onChange: () => { tela.codigo = editor.getValue(); alterou(false); checar(); } });
   }
 
+  function temaEscuro(): boolean {
+    const t = (window as any).PseudoTema;
+    return t ? t.escuro() : matchMedia("(prefers-color-scheme: dark)").matches;
+  }
+
   function criarBlocos() {
     if (blocos) return blocos;
     const B = o.carregarBlocos();
     blocos = B.createBlocksEditor($("blocosArea"), {
-      lang: L(), extensions: extensoes(), dark: matchMedia("(prefers-color-scheme: dark)").matches,
+      lang: L(), extensions: extensoes(), dark: temaEscuro(),
       extraCategorias: categoriasComponentes,
       ocultar: OCULTAR_APP,
       onChange: () => { const r = blocos.getCode(); tela.codigo = r.code; alterou(false); checar(); },
@@ -1085,6 +1093,23 @@ export async function iniciarMontador(o: MontadorOpcoes) {
   $("nomeApp").oninput = () => { p.nome = $("nomeApp").value.trim() || p.nome; alterou(false); };
   $("descApp").value = p.descricao;
   $("descApp").oninput = () => { p.descricao = $("descApp").value; alterou(false); };
+  // Modo super otimizado (Projetos): para celulares mais fracos. Guardado no aparelho.
+  iniciarLeve();
+  if ($("optLeve")) {
+    ($("optLeve") as HTMLInputElement).checked = leveAtivo();
+    $("optLeve").onchange = () => {
+      definirLeve(($("optLeve") as HTMLInputElement).checked);
+      toast(leveAtivo() ? T("Modo super otimizado ligado.", "Super optimized mode on.", "Modo súper optimizado activado.") : T("Modo super otimizado desligado.", "Super optimized mode off.", "Modo súper optimizado desactivado."));
+    };
+    aoMudarLeve(() => { ($("optLeve") as HTMLInputElement).checked = leveAtivo(); });
+  }
+  // Aparência: Automático (segue o sistema), Claro ou Escuro. Guardada no aparelho.
+  const tema = (window as any).PseudoTema;
+  if (tema && $("selTema")) {
+    $("selTema").value = tema.pref();
+    $("selTema").onchange = () => tema.mudar($("selTema").value);
+    tema.aoMudar((escuro: boolean) => { blocos?.setDark?.(escuro); $("selTema").value = tema.pref(); });
+  }
   $("selIdioma").value = p.idioma;
   $("selIdioma").onchange = () => {
     const para = $("selIdioma").value as Lang;
